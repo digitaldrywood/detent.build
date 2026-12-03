@@ -44,7 +44,9 @@ templ boardLane(col content.BoardColumn, last bool) {
 			}
 			if col.Lane.Slug == "human-review" {
 				<div class="pt-1 text-center font-mono text-2xs leading-relaxed text-dim">
-					the detent,<br/>released only by you
+					the detent,
+					<br/>
+					released only by you
 				</div>
 			}
 			if col.Overflow != "" {

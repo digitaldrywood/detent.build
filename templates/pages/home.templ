@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"detent.build/components/copybutton"
 	"detent.build/internal/content"
 	"detent.build/internal/meta"
 	"detent.build/templates/layouts"
@@ -11,30 +12,156 @@ import (
 templ Home() {
 	@layouts.Base(homeMeta()) {
 		@heroSection()
+		@startWithAISection()
+		@partials.HowItWorksSummary("02")
+		@partials.MergeTrainSection("03")
 		@anyWorkSection()
-		@definiteStatesSection()
-		@partials.Inversion("03", false)
-		@partials.HowItWorksSummary()
-		@partials.MergeTrainSection("05")
-		@partials.OperatorSurface()
-		@partials.ContractsSection()
-		@partials.ShipsItself("08")
-		@partials.RunnersSection()
-		@partials.InstallSection()
+		@partials.ContractsSection("05")
+		@partials.ShipsItself("06")
+		@partials.RunnersSection("07")
+		@partials.InstallSection("08")
 	}
 }
 
-// anyWorkSection makes the orchestration claim concrete: the lanes are the
-// project's, so the same runtime moves code, video, or paperwork.
+func homeMeta() meta.PageMeta {
+	return meta.New(
+		content.HomeTitle,
+		content.HomeDescription,
+	).WithNav("home").WithPath("/")
+}
+
+templ heroSection() {
+	<section class="relative overflow-hidden">
+		<div class="pointer-events-none absolute inset-0 dt-grid opacity-[0.35]" aria-hidden="true"></div>
+		<div class="relative mx-auto max-w-[1280px] px-6 pb-4 pt-16 md:px-8 md:pt-20">
+			<div class="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
+				<div class="max-w-[740px]">
+					@components.Eyebrow("", "Detent Cloud & self-hosted · Free for 2 concurrent runs")
+					<h1 class="mt-4 text-2xl font-bold leading-[1.08] text-text sm:text-3xl">
+						{ content.HomeHeadline }
+					</h1>
+					<p class="mt-5 max-w-[600px] text-lg leading-relaxed text-sec">
+						{ content.HomeHeroDeckBeforeTodo }<span class="font-mono text-base text-text">Todo</span>{ content.HomeHeroDeckAfterTodo }
+					</p>
+					<p class="mt-4 max-w-[600px] text-sm leading-relaxed text-dim">
+						{ content.HomeHeroStatement }
+					</p>
+				</div>
+				<div class="flex w-full shrink-0 flex-col gap-2.5 lg:w-[400px]">
+					<a
+						href={ templ.SafeURL(content.CloudSignUpURL) }
+						data-cloud-sign-up
+						class="rounded-card border border-accent bg-accent px-5 py-3 text-center text-sm font-semibold text-page transition-opacity hover:opacity-90"
+					>
+						Start free on Detent Cloud
+					</a>
+					<div class="flex gap-2.5">
+						<a
+							href="#start-with-ai"
+							class="flex-1 rounded-card border border-line px-4 py-2.5 text-center text-sm text-sec transition-colors hover:border-accent hover:text-accent"
+						>
+							Set up with AI
+						</a>
+						<a
+							href="/install"
+							class="flex-1 rounded-card border border-line px-4 py-2.5 text-center text-sm text-sec transition-colors hover:border-accent hover:text-accent"
+						>
+							Self-host
+						</a>
+					</div>
+					<p class="px-1 font-mono text-2xs leading-relaxed text-dim">
+						Free plan: 2 concurrent runs, no card. { content.VersionFromCtx(ctx) } &#183; bring your own model login.
+					</p>
+				</div>
+			</div>
+			<figure class="mt-12">
+				<div class="overflow-hidden rounded-card border border-line bg-page">
+					<img
+						src="/static/images/dashboard-dark.png"
+						alt="Detent Cloud Work board in dark mode showing Backlog, Todo, In Progress with three live Codex runs, In Review, and Blocked lanes alongside the Work, Chat, Activity, Diagnostics, Reports, and Library navigation."
+						width="2880"
+						height="1800"
+						class="block w-full"
+					/>
+				</div>
+				<figcaption class="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-2xs leading-relaxed text-dim">
+					<span>Detent Cloud Work board rendered with mock data: live agent runs, model and runner status, review queue, and blocked waits.</span>
+					<a href="/dashboard" class="text-accent hover:underline">Tour the web app &#8594;</a>
+				</figcaption>
+			</figure>
+		</div>
+	</section>
+}
+
+// startWithAISection puts the fastest onboarding path right below the hero:
+// run detent connect or paste one prompt into your coding agent.
+templ startWithAISection() {
+	<section id="start-with-ai" class="mx-auto max-w-[1280px] scroll-mt-20 px-6 pt-24 md:px-8">
+		@components.Eyebrow("01", "Try it in 5 minutes")
+		<h2 class="mt-3 max-w-[820px] text-2xl font-bold leading-tight text-text">Connect your machine and repo in one command—or hand it to your AI.</h2>
+		<p class="mt-3 max-w-[680px] text-base leading-relaxed text-sec">
+			Install the CLI and run <span class="font-mono text-sm text-text">detent connect</span> from inside your repository. It detects your local coding CLIs (Claude Code, Codex, Antigravity, or OpenCode), signs in via your browser with no tokens to copy-paste, installs the background runner, and links your repo. Or paste this prompt into your agent and let it handle everything.
+		</p>
+		<div class="mt-8 grid gap-4 lg:grid-cols-[1fr_340px]">
+			<div class="overflow-hidden rounded-card border border-accent/40 bg-page">
+				<div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+					<span class="font-mono text-2xs text-sec">Paste into Claude Code, Codex, Antigravity, or OpenCode inside your repo</span>
+					@copybutton.CopyButton(copybutton.Props{
+						TargetID: "start-with-ai-prompt",
+						Class:    "size-7 shrink-0 text-dim hover:text-accent",
+					})
+				</div>
+				<pre class="max-h-[340px] overflow-auto px-5 py-4 font-mono text-xs leading-relaxed text-sec"><code id="start-with-ai-prompt">{ content.StartWithAIPrompt }</code></pre>
+			</div>
+			@components.Card("flex flex-col justify-between p-6") {
+				<div>
+					<h3 class="text-sm font-semibold text-text">What <span class="font-mono text-xs text-accent">detent connect</span> does</h3>
+					<ol class="mt-4 flex flex-col gap-3 text-sm leading-relaxed text-sec">
+						<li class="grid grid-cols-[1.25rem_1fr] gap-2">
+							<span class="font-mono text-xs text-accent">1</span>
+							<span>Checks your local coding CLIs and opens your browser to approve this machine—no tokens in chat.</span>
+						</li>
+						<li class="grid grid-cols-[1.25rem_1fr] gap-2">
+							<span class="font-mono text-xs text-accent">2</span>
+							<span>Installs the background runner service and offers to link the current Git repo as a project (with optional GitHub import).</span>
+						</li>
+						<li class="grid grid-cols-[1.25rem_1fr] gap-2">
+							<span class="font-mono text-xs text-accent">3</span>
+							<span>Drafts <span class="font-mono text-xs text-text">detent.yaml</span> and <span class="font-mono text-xs text-text">WORKFLOW.md</span> so you can drop one issue in <span class="font-mono text-xs text-text">Todo</span> and watch it land.</span>
+						</li>
+					</ol>
+				</div>
+				<div class="mt-6 flex flex-col gap-2.5">
+					<a
+						href={ templ.SafeURL(content.CloudSignUpURL) }
+						class="rounded-card border border-accent bg-accent px-4 py-2.5 text-center text-sm font-semibold text-page transition-opacity hover:opacity-90"
+					>
+						Create a free account
+					</a>
+					<a
+						href={ templ.SafeURL(content.Doc("cloud-onboarding.md")) }
+						class="rounded-card border border-line px-4 py-2 text-center text-xs text-sec transition-colors hover:border-accent hover:text-accent"
+					>
+						Read the onboarding guide &#8594;
+					</a>
+				</div>
+			}
+		</div>
+	</section>
+}
+
+// anyWorkSection shows that lanes and roles are project configuration, not a
+// fixed software-only state model.
 templ anyWorkSection() {
 	<section id="lanes" class="mx-auto max-w-[1280px] scroll-mt-20 px-6 pt-24 md:px-8">
-		@components.Eyebrow("", "Any kind of work")
-		<h2 class="mt-3 max-w-[820px] text-2xl font-bold leading-tight text-text">Your lanes. Your definition of done.</h2>
+		@components.Eyebrow("04", "Any workflow")
+		<h2 class="mt-3 max-w-[820px] text-2xl font-bold leading-tight text-text">Define your own lanes and gates.</h2>
 		<p class="mt-4 max-w-[720px] text-base leading-relaxed text-sec">
-			Detent is an orchestration layer, and the work it moves does not have to be code. A project&#39;s
-			<span class="font-mono text-sm text-text">detent.yaml</span> names its lanes and gives each one a
-			role: active lanes dispatch an agent, holding lanes wait, terminal lanes end the work. Code is
-			one shape. A video pipeline or an office workflow is another.
+			Detent is an orchestration layer, not a fixed coding template. Each project&#39;s
+			<span class="font-mono text-sm text-text">detent.yaml</span> names its lanes and assigns each one a role:
+			<span class="font-mono text-sm text-text">active</span> lanes dispatch an agent,
+			<span class="font-mono text-sm text-text">holding</span> lanes wait for a person or dependency, and
+			<span class="font-mono text-sm text-text">terminal</span> lanes close the work. Software is one common setup; video production or document review works the same way.
 		</p>
 		<div class="mt-8 overflow-hidden rounded-card border border-line">
 			for _, set := range content.LaneSets {
@@ -58,103 +185,7 @@ templ anyWorkSection() {
 			}
 		</div>
 		<p class="mt-3 max-w-[840px] font-mono text-2xs leading-relaxed text-dim">
-			Illustrative lane sets, not shipped templates. The amber lane is a holding lane that waits for a
-			person; yours can sit anywhere, or nowhere.
+			Example lane configurations (not built-in templates). Highlighted lanes are holding lanes that wait for human review; put one wherever your process needs it, or leave it out.
 		</p>
 	</section>
-}
-
-func homeMeta() meta.PageMeta {
-	return meta.New(
-		content.HomeTitle,
-		content.HomeDescription,
-	).WithNav("home").WithPath("/")
-}
-
-templ heroSection() {
-	<section class="relative overflow-hidden">
-		<div class="pointer-events-none absolute inset-0 dt-grid opacity-[0.35]" aria-hidden="true"></div>
-		<div class="relative mx-auto max-w-[1280px] px-6 pb-4 pt-16 md:px-8 md:pt-20">
-			<div class="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
-				<div class="max-w-[720px]">
-					@components.Eyebrow("", "Agent work orchestration · Detent Cloud or self-hosted")
-					<h1 class="mt-4 text-2xl font-bold leading-[1.06] text-text sm:text-3xl">
-						{ content.HomeHeadline }
-					</h1>
-					<p class="mt-5 max-w-[560px] text-lg text-sec">
-						{ content.HomeHeroDeckBeforeTodo }<span class="font-mono text-base text-text">Todo</span>{ content.HomeHeroDeckAfterTodo }
-					</p>
-					<p class="mt-4 max-w-[560px] text-sm text-dim">
-						{ content.HomeHeroStatement }
-					</p>
-				</div>
-				<div class="flex w-full shrink-0 flex-col gap-2.5 lg:w-[420px]">
-					<a
-						href={ templ.SafeURL(content.CloudSignUpURL) }
-						data-cloud-sign-up
-						class="rounded-card border border-accent bg-accent px-5 py-3 text-center text-sm font-semibold text-page transition-opacity hover:opacity-90"
-					>
-						Start free on Detent Cloud
-					</a>
-					<div class="flex gap-2.5">
-						<a
-							href="/pricing"
-							class="flex-1 rounded-card border border-line px-4 py-2.5 text-center text-sm text-sec transition-colors hover:border-accent hover:text-accent"
-						>
-							See plans
-						</a>
-						<a
-							href="/install"
-							class="flex-1 rounded-card border border-line px-4 py-2.5 text-center text-sm text-sec transition-colors hover:border-accent hover:text-accent"
-						>
-							Self-host
-						</a>
-					</div>
-					<p class="px-1 font-mono text-2xs leading-relaxed text-dim">
-						Free plan: 2 concurrent runs, no card. Self-hosting is free. { content.VersionFromCtx(ctx) } &#183; you bring the model cost.
-					</p>
-				</div>
-			</div>
-			<div class="mt-12">
-				@components.Board(content.Board)
-				<p class="mt-3 max-w-[840px] font-mono text-2xs leading-relaxed text-dim">
-					{ content.BoardCaption }
-					<a href="#lanes" class="text-accent hover:underline">Lanes for other kinds of work &#8593;</a>
-				</p>
-			</div>
-		</div>
-	</section>
-}
-
-templ definiteStatesSection() {
-	@components.Section("02", "Definite states", content.DefiniteStatesHeading, content.DefiniteStatesDefinition) {
-		<div class="grid gap-4 lg:grid-cols-3">
-			@definiteStateCard(content.DefiniteStatesWhereQuestion, content.DefiniteStatesWhereAutonomy, content.DefiniteStatesWhereDetent)
-			@definiteStateCard(content.DefiniteStatesWaitQuestion, content.DefiniteStatesWaitAutonomy, content.DefiniteStatesWaitDetent)
-			@definiteStateCard(content.DefiniteStatesMoveQuestion, content.DefiniteStatesMoveAutonomy, content.DefiniteStatesMoveDetent)
-		</div>
-		<p class="mt-6 max-w-[840px] text-sm leading-relaxed text-dim">
-			{ content.DefiniteStatesLaneRail }
-		</p>
-		<div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-2xs">
-			<a href={ templ.SafeURL(content.DetentREADMEURL) } class="text-accent hover:underline">Why the name &#8599;</a>
-			<a href={ templ.SafeURL(content.Doc("concepts.md")) } class="text-accent hover:underline">Promotion conditions &#8594;</a>
-		</div>
-	}
-}
-
-templ definiteStateCard(question string, autonomyFirst string, detent string) {
-	@components.Card("flex flex-col p-5") {
-		<h3 class="text-base font-semibold text-text">{ question }</h3>
-		<dl class="mt-4 flex flex-1 flex-col">
-			<div class="pb-4">
-				<dt class="text-2xs font-semibold uppercase tracking-[0.06em] text-dim">Autonomy-first</dt>
-				<dd class="mt-2 text-sm leading-relaxed text-sec">{ autonomyFirst }</dd>
-			</div>
-			<div class="flex-1 border-t border-line pt-4">
-				<dt class="text-2xs font-semibold uppercase tracking-[0.06em] text-dim">Detent</dt>
-				<dd class="mt-2 text-sm leading-relaxed text-sec">{ detent }</dd>
-			</div>
-		</dl>
-	}
 }

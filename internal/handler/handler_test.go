@@ -65,16 +65,16 @@ func TestPagesRender(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", "Your process, at agent speed."},
-		{"/how-it-works", "The mechanism, stop by stop."},
-		{"/why-detent", "Run your own process across many agents at once."},
-		{"/dashboard", "The board stays honest."},
-		{"/install", "It is the runner, and it can be the Hub."},
-		{"/open-source", "Source available. Free to self-host."},
-		{"/pricing", "Start free. Pay for more work running at once."},
+		{"/", content.HomeHeadline},
+		{"/how-it-works", "How work moves from Todo to Done."},
+		{"/why-detent", "Run many agents at once without babysitting them."},
+		{"/dashboard", "One workspace for your board, agents, and reviews."},
+		{"/install", "One binary for runners and self-hosted Hubs."},
+		{"/open-source", "Source available and free to self-host."},
+		{"/pricing", "Start free, and pay only for more concurrent runs."},
 		{"/privacy", "Privacy Policy"},
 		{"/terms", "Terms of Service"},
-		{"/videos", "Detent, moving through real work."},
+		{"/videos", "Watch Detent run on real repositories."},
 		{"/docs", "Documentation, pinned to the source."},
 		{"/docs/cloud-onboarding", "Project onboarding"},
 		{"/docs/site/project-contracts", "Project contracts"},
@@ -106,7 +106,7 @@ func TestVideoPlacementsRenderFromManifest(t *testing.T) {
 		{
 			path: "/",
 			want: []string{
-				"It ships itself.",
+				"Detent builds itself on Detent Cloud.",
 				"I Opened Seven Issues for One Feature (On Purpose)",
 				`src="/static/images/videos/WUob6ZTzqqk.webp"`,
 			},
@@ -385,16 +385,15 @@ func TestWorkflowStatesArePresentedAsConfigurable(t *testing.T) {
 		{
 			path: "/",
 			want: []string{
-				html.EscapeString(content.BoardCaption),
 				`id="lanes"`,
-				"Detent is an orchestration layer, and the work it moves does not have to be code.",
+				"Detent is an orchestration layer, not a fixed coding template.",
 				`content="` + html.EscapeString(content.OpenGraphDefaultImageAlt) + `"`,
 			},
 			forbidden: []string{"one item at every stop", "The six board lanes", "the gates decide when it lands. The six"},
 		},
 		{
 			path:      "/dashboard",
-			want:      []string{html.EscapeString(content.DashboardLaneHeading), `href="/#lanes"`},
+			want:      []string{html.EscapeString(content.BoardCaption), html.EscapeString(content.DashboardLaneHeading), `href="/#lanes"`},
 			forbidden: []string{"The same six stops, live."},
 		},
 		{
@@ -421,21 +420,24 @@ func TestWorkflowStatesArePresentedAsConfigurable(t *testing.T) {
 	}
 }
 
-func TestHomeExplainsDefiniteStatesBetweenHeroAndInversion(t *testing.T) {
+func TestHomeSectionOrderingAndStartWithAI(t *testing.T) {
 	body := get(t, newTestServer(t), "/", nil).Body.String()
 
-	previous := strings.Index(body, content.HomeHeadline)
+	previous := strings.Index(body, html.EscapeString(content.HomeHeadline))
 	for _, want := range []string{
-		content.DefiniteStatesHeading,
-		content.DefiniteStatesWhereQuestion,
-		content.DefiniteStatesWaitQuestion,
-		content.DefiniteStatesMoveQuestion,
-		content.DefiniteStatesLaneRail,
-		"Where the intelligence lives.",
+		`src="/static/images/dashboard-dark.png"`,
+		`id="start-with-ai-prompt"`,
+		"From Todo to landed, step by step.",
+		"One change lands at a time.",
+		"Define your own lanes and gates.",
+		"Two files checked into your repository.",
+		"Detent builds itself on Detent Cloud.",
+		"Runs on your machines, with your agent logins.",
+		"Install Detent and enroll your first runner.",
 	} {
-		position := strings.Index(body, html.EscapeString(want))
+		position := strings.Index(body, want)
 		if position == -1 {
-			t.Errorf("body does not contain %q", want)
+			t.Errorf("home page does not contain %q", want)
 		}
 		if position <= previous {
 			t.Errorf("%q is out of order on the home page", want)
@@ -443,7 +445,27 @@ func TestHomeExplainsDefiniteStatesBetweenHeroAndInversion(t *testing.T) {
 		previous = position
 	}
 
+	previous = 0
+	for _, want := range []string{"01", "02", "03", "04", "05", "06", "07", "08"} {
+		marker := `class="text-accent">` + want + `</span>`
+		position := strings.Index(body[previous:], marker)
+		if position == -1 {
+			t.Errorf("home page does not contain section number %s after the previous section", want)
+			continue
+		}
+		previous += position + len(marker)
+	}
+}
+
+func TestWhyDetentExplainsDefiniteStatesAndDropsMatrix(t *testing.T) {
+	body := get(t, newTestServer(t), "/why-detent", nil).Body.String()
+
 	for _, want := range []string{
+		"Stop babysitting agent chats.",
+		content.DefiniteStatesHeading,
+		content.DefiniteStatesWhereQuestion,
+		content.DefiniteStatesWaitQuestion,
+		content.DefiniteStatesMoveQuestion,
 		content.DefiniteStatesWhereAutonomy,
 		content.DefiniteStatesWhereDetent,
 		content.DefiniteStatesWaitAutonomy,
@@ -454,19 +476,12 @@ func TestHomeExplainsDefiniteStatesBetweenHeroAndInversion(t *testing.T) {
 		content.Doc("concepts.md"),
 	} {
 		if !strings.Contains(body, html.EscapeString(want)) {
-			t.Errorf("body does not contain %q", want)
+			t.Errorf("/why-detent does not contain %q", want)
 		}
 	}
 
-	previous = 0
-	for _, want := range []string{"02", "03", "04", "05", "06", "07", "08", "09", "10"} {
-		marker := `class="text-accent">` + want + `</span>`
-		position := strings.Index(body[previous:], marker)
-		if position == -1 {
-			t.Errorf("home page does not contain section number %s after the previous section", want)
-			continue
-		}
-		previous += position + len(marker)
+	if strings.Contains(body, "docs/comparison.md") {
+		t.Error("/why-detent still references removed docs/comparison.md")
 	}
 }
 
@@ -516,7 +531,7 @@ func TestInstallPlatforms(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 			}
-			if !strings.Contains(rec.Body.String(), target.Primary.Cmd) {
+			if !strings.Contains(rec.Body.String(), html.EscapeString(target.Primary.Cmd)) {
 				t.Errorf("body does not contain the primary command %q", target.Primary.Cmd)
 			}
 		})
@@ -863,7 +878,7 @@ func TestPricingShowsTheCapacityCatalog(t *testing.T) {
 			t.Errorf("pricing page is missing the %s price $%s", plan.Name, plan.Price)
 		}
 	}
-	for _, want := range []string{"Create a free account", content.ContactURL, "Or run the Hub yourself, free."} {
+	for _, want := range []string{"Create a free account", content.ContactURL, "Prefer to run the Hub yourself? It&#39;s free."} {
 		if !strings.Contains(body, want) {
 			t.Errorf("pricing page does not contain %q", want)
 		}

@@ -42,14 +42,10 @@ Enrolled runners reject unknown keys at startup, including nested machine-settin
 keys. Errors name each unsupported key path. Removed keys include `projects`,
 `weight`, `priority`, `scheduling`, `fair_share`, `global.agents.model_selection`,
 `client.native_projects` and other local project policy defaults, even when their
-values are malformed. Remove these keys before upgrading; the one-release
-warning-and-ignore transition has ended. Before releasing this transition, the
-release owner must confirm the compatibility release shipped, verify that no live
-runner file still contains removed keys, and authorize the subsequent release.
-An unchanged legacy file will fail startup and may leave its service restarting.
+values are malformed. A runner file that still contains a removed key fails
+startup, so a supervised service keeps restarting until the key is removed.
 Cloud supplies project membership, rank and model selection; runners have no
-file-defined project or model-selection fallback. Local instances store these
-settings in SQLite.
+file-defined project or model-selection fallback.
 
 Existing checkouts under `workspace_root` are matched by Git origin to
 Cloud-allowed repositories. They do not supply workflow paths or policy.
@@ -62,15 +58,17 @@ existing files remain untouched.
 This page is the reference for machine and project configuration. Each
 project's workflow continues to come from its repository.
 
-`agent.no_progress_timeout_ms` remains readable for older project files but is
-ignored. Worker sessions use their absolute duration bound, and local validation
-waits use the gate lock deadline.
+Retired per-issue progress, lifetime and retry-brake settings are rejected with
+a validation error naming the key. Remove those keys from existing configuration.
+Worker sessions use their absolute duration bound, and local validation waits
+use the gate lock deadline.
 
-Priority settings order ready work (INV-10). Stored project rank and
-`dispatch_priority_by_state`, `dispatch_priority_by_label`, and
-`prioritize_unblockers` choose the next eligible request. They never reserve
-idle slots or cancel running workers. `max_concurrent_agents` and
-`max_concurrent_agents_by_state` remain independent capacity ceilings.
+Ready work is ordered by issue priority, then stored project rank, then
+creation time, then issue identifier (INV-10). `dispatch_priority_by_state`,
+`dispatch_priority_by_label` and `prioritize_unblockers` are still accepted but
+do not change that order. Ordering never reserves idle slots or cancels running
+workers. `max_concurrent_agents` and `max_concurrent_agents_by_state` remain
+independent capacity ceilings.
 
 ## Host Go caches
 
@@ -103,7 +101,8 @@ The effective age is at least 25 hours, preserving Go's last-day cache reuse and
 its one-hour access-time granularity for native operator caches. When the
 runner-owned cache exceeds `max_bytes`, that same cleanup waits under the
 existing admission lock for protected consumers to finish, then reclaims
-eligible entries oldest first under the exclusive consumer lock. New consumers
+entries unused for more than 3 hours, oldest first, under the exclusive consumer
+lock. New consumers
 resume after cleanup. Metadata (`trim.txt`, `README`, and ownership locks) is
 never removed. The module cache is reported and shared but is not trimmed.
 Concurrent builds can grow the managed cache between sweeps and exceed the
@@ -111,6 +110,10 @@ budget while active. Unrelated host processes and native operator caches are
 not controlled by managed cache reclamation.
 
 ## GitHub completion CI policy
+
+This section applies only to projects whose configured delivery is GitHub pull
+requests. Native projects use no pull requests or forge CI; the finalization
+gate and local validation own their checks.
 
 Omitting `gate.required_status_checks` retains aggregate CI evaluation. Explicit
 `gate.required_status_checks: []` uses the PR base branch's native required
@@ -122,29 +125,26 @@ configured-check behavior.
 ## Issue session allowance
 
 Code and rework share a fixed allowance of three sessions without a merged PR.
-The next code dispatch runs one read-only triage pass, publishes its explanation,
-and leaves the issue in Human Review. An operator move out of Human Review
-renews the allowance, as does a merged PR. Detent-instance moves, new PR heads,
-changed CI signatures, ordinary lane moves, and acknowledgements alone do not
-renew it; instance-attributed failures do not consume it. Completed, successful
-PR deliveries without a recorded error also do not consume it; waiting on the
-completion gate is not a failed delivery. The existing triage
-comment records the operator reset timestamp when comment updates are supported.
+When it is exhausted, the next code dispatch runs one read-only triage pass and
+publishes its explanation as an issue comment. The issue then continues through
+the shared capped-backoff retry owner in a dispatchable lane; it does not move
+to Blocked or Human Review. Instance-attributed failures (backend startup,
+workspace preparation, tracker or forge unavailability, service restarts, lease
+expiry, capacity and protocol errors) do not consume the allowance.
 
 The former `agent.auto_promote.rework_limit` and
-`agent.auto_promote.no_progress_limit` keys are retired and have no effect.
+`agent.auto_promote.no_progress_limit` keys are retired and fail configuration validation.
 Remove them from existing configuration. There is no replacement tuning key.
-See [INV-3](invariants.md#inv-3--mechanism-moratorium) for the consolidation and
-historical-reader compatibility contract.
+See [INV-3](invariants.md#inv-3--net-zero-mechanisms) for the retry and consolidation rules.
 
 ## Session limits by complexity level
 
 Model selection is configured in Cloud organization settings. Projects inherit
 that default and may override it in their Cloud project settings. Runners receive
-the effective selection from the Hub. `global.agents.model_selection` and
-`agents.model_selection` in `detent.yaml` or legacy workflow frontmatter are
-ignored with a compatibility warning for one release; the next release rejects
-them. Remove those keys from runner and repository files.
+the effective selection from the Hub. Enrolled runners reject
+`global.agents.model_selection` at startup. `agents.model_selection` in
+`detent.yaml` or legacy workflow frontmatter is ignored with a compatibility
+warning; a later release will reject it.
 
 Cloud complexity levels may include `max_session_duration_ms` and
 `max_session_tokens` alongside model and effort. The selected level (stage
@@ -156,8 +156,8 @@ existing behavior, including clamping effort to the stage's ceiling.
 
 The running session keeps its resolved values across turns, checkpoints, and
 fallbacks. Later label or configuration changes do not change its limits or reset
-attempt counts or lifetime usage. Turn inactivity, no-progress limits, context
-multipliers, and token exemption settings retain their existing behavior.
+attempt counts or lifetime usage. Turn inactivity, context multipliers, and token
+exemption settings retain their existing behavior.
 `detent doctor` reports each level's effective limits for the project, plus the
 flat limits used by ineligible backends.
 
@@ -166,48 +166,11 @@ existing stage and role rules).
 
 ## Terminal attempt recovery
 
-Set `recovery.terminal_attempt_retry_limit` in `detent.yaml` or
-`detent.local.yaml` to control recovery from consecutive terminal attempts
-without a pushed work product or linked pull request:
-
-```yaml
-recovery:
-  terminal_attempt_retry_limit: 0
-```
-
-The default is `3`. The value preserves the existing consecutive-failure
-threshold for values of `2` or greater; `1` explicitly permits one recovery
-attempt, and `0` disables automatic recovery for a qualifying failure.
-
-| Setting | Failure 1 | Failure 2 | Failure 3 | Recovery after parking |
-| --- | --- | --- | --- | --- |
-| `0` | Blocked | No automatic attempt | No automatic attempt | Operator reviews the failure and moves the issue to Todo |
-| `1` | Todo; one recovery attempt | Blocked | No attempt before recovery from parking | Existing breaker cooldown |
-| `3` (default) | Todo | Todo | Blocked | Existing breaker cooldown |
-
-Thus `1` and `2` both park on the second qualifying failure. Higher values
-park on that numbered failure. Negative values are rejected. This compatibility
-rule keeps the existing default at two redispatches before parking.
-
-The zero policy persists an operator-owned hold, including the latest failure
-evidence. It also enforces the hold from the current completion when saving the
-attempt fails or no durable attempt record is available. Restarting Detent or waiting for the breaker cooldown does not release
-that hold. If the tracker rejects the Blocked transition, Detent holds the issue
-locally and retries that transition during reconciliation without starting a worker.
-Changing the setting alone does not authorize release of an existing
-operator-owned hold. Retry counts are reconstructed from durable issue attempt
-history after restart; successful attempts and pushed work reset the sequence.
-Service-restart recovery remains resumable and does not consume this limit.
-
-Durable provider capacity, GitHub REST capacity, and forge availability waits
-retain their existing handling and do not consume generic terminal retries.
-Transient overload failures remain qualifying terminal failures. Workspace
-preparation retains its separate fixed threshold of three failures. This policy
-is independent of automatic promotion, validators, and Rework limits.
-
-`detent doctor` reports the effective setting, the qualifying failure on which
-Detent parks, and whether parking requires external review or uses cooldown
-recovery. Local overlays preserve an explicit zero.
+Machine failures retry in a dispatchable lane through the shared capped-backoff
+owner. Attempts without source progress retain growing retry counts; verified
+committed or published source progress can reset the attempt count. Typed human
+actions, permission requests and explicit operator stops remain authoritative.
+The former per-issue retry-limit configuration is retired and rejected.
 
 ## Repository policy with Hub execution
 
@@ -236,8 +199,6 @@ Git commit. The loader resolves the ref once and reads shared files at that
 commit; edits to the working branch do not change it. Shared behavior changes in
 local overlays still need approval. An external definition is authorized by
 reviewing its resolved content digest through the same approval command.
-Approvals must be performed outside
-the implementation worker; do not give workers the Hub administrator credential.
 
 `hub policy inspect` prints schema 1, the source revision, source/configuration
 digests, a content-derived `policy_id`, selected runner requirements and gate
@@ -328,10 +289,11 @@ approval as part of the effective definition.
 Profiles declare requirements, never enrollment or capabilities. Machine
 registration still happens on an authorized physical host. The Hub checks
 machine pins and matches runner IDs only against authenticated enrolled runner
-identities. Legacy worker tokens cannot assert an enrolled runner ID. Required
-tags return `selector_no_match` until the authorized tag-placement deliverable
-#2185 is available. Self-reported machine capabilities never satisfy privileged
-tags. See [runner enrollment](hub-api.md) for the separate host authorization path.
+identities. Legacy worker tokens cannot assert an enrolled runner ID, and a
+policy with any runner, machine or tag requirement refuses legacy registrations
+with `selector_no_match`. Required tags match the tags recorded on the enrolled
+runner identity; a mismatch also returns `selector_no_match`. Self-reported
+machine capabilities never satisfy privileged tags. See [runner enrollment](hub-api.md) for the separate host authorization path.
 
 ## Host configuration
 
@@ -388,10 +350,6 @@ the log level from `--log-level`, then `LOG_LEVEL`, then `DETENT_LOG_LEVEL`,
 default to `info`, reject any value other than `debug`, `info`, `warn` or
 `error`, and write JSON logs to stderr for journald.
 
-The web host resolves from `--host`, then the first registered workflow's
-`server.host`, then the built-in `127.0.0.1` default. It is not a top-level
-`global.yaml` key.
-
 ### Host pressure admission
 
 On Linux, Detent refreshes Pressure Stall Information (PSI) at admission time,
@@ -417,6 +375,8 @@ global:
 ```
 
 `go_build_budget` is the host-wide number of Go compile, link, asm, cgo, and vet processes that all worker attempts may run at once. The default of `0` uses the host's CPU count. For workers whose workspace root has a `go.mod`, Detent sets `GOFLAGS=-toolexec=<detent go budget wrapper>`, so every `go build`, `go test`, `go vet`, and `go install` a worker runs, including commands the agent types itself, waits for a free slot before each tool process starts. The same environment sets `-p` and `GOMAXPROCS` to a quarter of the budget (at least `1`) so each go command's package parallelism and test binaries stay within the host's share. Flags the host environment already sets in `GOFLAGS` are kept, and an explicit `-p` or `-toolexec` wins. The budget only queues tool processes; it never fails, parks, or cancels work, and it runs unqueued if its slot directory cannot be prepared. Workspaces without a `go.mod` keep their environment unchanged. The shared `GOCACHE` is unchanged and build and test cache hits are preserved. Changing this value requires a restart.
+
+Runners connected to a Hub also reuse passing Go test binaries across gate and validator commands. Each `go test` in those commands runs its test binary through `-exec=<detent go test wrapper>` with `-trimpath`. The wrapper hands each test binary to the runner's receipt session, which runs the binary itself and observes its exit status. Before running a binary, the session asks the Hub for receipts that match the binary's content hash and test flags, then re-hashes every file and environment variable Go's test log recorded on the passing run. When they all still match, the binary prints `PASS` without running. Otherwise the binary runs, and a pass the session observed records a new receipt under a Hub attestation that only a runner identity or an operator credential can open. The session points `GOTMPDIR` at its own work directory and only runs test binaries the go command built there, from a package directory inside the checkout. When the session is unavailable, the wrapper runs the binary directly and records nothing. Verbose, JSON, coverage, benchmark, fuzz and repeated (`-count` other than 1) runs always execute, and because `-exec` is set they do not populate Go's own test cache either. A receipt is not recorded when an input changed while the test ran. Tests that read `/proc`, `/sys` or a `/dev` path other than the standard null, random and terminal devices are never reused, and binaries are keyed by CPU count and Go runtime environment such as `GOMAXPROCS` and `GODEBUG`. The session socket offers no way to record a receipt directly and is removed from the test binary's environment, but a test deliberately written to attack the runner as the same OS user, for example by reading its Hub credential, can still forge a receipt, the same exposure Go's own test cache has to a test that writes into `GOCACHE`. Tests that read files outside the checkout, GOROOT and temporary directories are never reused. A test that reads inputs through a subprocess or the network is trusted to the same degree as Go's own test cache. The command output ends with a `go test receipts:` line counting reused and recorded binaries. Receipts are project-scoped Hub rows of names and hashes; no build cache or test output leaves the runner.
 
 `degraded_max_concurrent_agents` is an opt-in host-wide progress floor for IO
 and CPU pressure. Its default of `0` preserves the conservative hard stop. Set
@@ -500,19 +460,18 @@ to `detent`; `detent hub runner register` writes `service_name: detent.runner`.
 Give each configuration on one host its own name. Names use lowercase letters,
 digits, dots and hyphens.
 
-A project listed under `client.native_projects` whose committed `detent.yaml`
-uses the GitHub tracker (`github` or `github_local`) uses the Hub instead
-(`tracker.kind: hub_native`), so a runner host can use a repository checkout
-as it is. Any other tracker kind is treated as a deliberate local choice and
-kept.
+`client.native_projects` is accepted only by legacy token-mode clients (no
+`client.identity_file`); enrolled runners reject it. In legacy mode, a project
+listed there whose committed `detent.yaml` uses the GitHub tracker (`github` or
+`github_local`) uses the Hub instead (`tracker.kind: hub_native`).
 
 Configure `client.hub_url` to move candidate discovery and claiming to a Detent
 Hub. The machine registers its identity, project and pool capabilities,
 capacity, operating system, architecture, and binary version. It then
 heartbeats while polling the Hub and renewing fenced work leases. The token is
 read from the environment variable named by `client.token_env` in legacy mode;
-the token is never stored in the configuration file. For scoped native runners,
-use `client.identity_file` instead: an absolute path to the private host-generated
+the token is never stored in the configuration file. Scoped native runners use
+`client.identity_file` instead: an absolute path to the private host-generated
 identity created by `detent hub runner init` and enrolled with `detent hub runner
 enroll`. The client renews this credential automatically. Its organization,
 machine ID and explicit native projects must match enrollment. See
@@ -524,6 +483,8 @@ The runner reads it on heartbeats and again before starting provider work. See
 [provider capacity reports](hub-api.md#provider-capacity-reports) for its safe
 schema, shared-account declarations and reservation semantics. This setting does
 not change backend credentials, model routes, effort defaults or fallback policy.
+
+A legacy token-mode client looks like this:
 
 ```yaml
 client:
@@ -542,9 +503,9 @@ name, or hostname. Enrolled mode uses the immutable host-generated machine ID.
 `capacity` defaults to `global.max_concurrent_agents`. The heartbeat
 interval must be shorter than the lease TTL. Hub outages mark project refresh
 health degraded and back off with the normal scheduling loop; they do not
-consume issue retry, no-progress, or work-failure budgets. GitHub remains in
-use for event ingestion, reconciliation, write-back, and fresh safety checks,
-but the scheduling claim cycle does not depend on a GitHub read.
+consume issue retry or attempt budgets. For GitHub-compatible projects, GitHub
+remains in use for event ingestion, reconciliation, write-back, and fresh safety
+checks, but the scheduling claim cycle does not depend on a GitHub read.
 
 Native issue projects use `tracker.kind: hub_native` in their repository
 workflow configuration. Enrolled runners obtain the stable project IDs and
@@ -632,8 +593,6 @@ The root `detent.yaml` and `WORKFLOW.md` configure the Detent project itself.
 They are not templates for other projects. Use the documentation samples below
 when configuring another repository.
 
-- [`docs/templates`](templates) contains paired `detent.*.yaml` and
-  `WORKFLOW.*.md` presets for supported tracker and deliverable setups.
 - [`config.example.yaml`](../config.example.yaml) is the smallest working
   project config.
 - [`config.annotated.yaml`](../config.annotated.yaml) is a realistic GitHub
@@ -641,10 +600,48 @@ when configuring another repository.
 - [`config.reference.yaml`](../config.reference.yaml) contains every supported
   project key. It is fully commented so you can copy only what you need.
 
-Keep `detent.yaml` portable and checked in. Put machine-specific paths or
-secrets in `detent.local.yaml`, a credential reference, or host configuration.
+`detent.yaml` is portable and checked in. Machine-specific paths or secrets
+belong in `detent.local.yaml`, a credential reference, or host configuration.
 The local file overlays the shared file recursively and is not a second,
 independent configuration.
+
+### Project definition layout
+
+A project definition uses four files with separate ownership:
+
+- `detent.yaml` is the checked-in, schema-versioned machine contract.
+- `WORKFLOW.md` is checked-in, portable agent instruction prose.
+- `detent.local.yaml` is an optional, gitignored machine-local config overlay.
+- `WORKFLOW.local.md` is an optional, gitignored machine-local prose overlay.
+
+The configured workflow path is the project-definition anchor; Detent resolves
+the other files beside it, so an external definition directory works without
+copies in the source worktree. `detent doctor --project <project-id>` reports
+the active layout: `split` (`detent.yaml` is authoritative and `WORKFLOW.md` is
+prose-only), `legacy` (configuration still lives in `WORKFLOW.md` frontmatter),
+`mixed` (more than one structured source claims authority), `incomplete`
+(prose exists but the machine contract is missing) or `stale` (the running
+process does not match the configured layout or source hash). Mixed layouts,
+invalid YAML, unsupported schema versions, missing files and invalid effective
+configuration fail before dispatch. Doctor also warns when either local overlay
+is tracked by Git.
+
+`detent fix workflow-layout --workflow <path>/WORKFLOW.md` converts a legacy
+definition: `--dry-run` previews the file operations and semantic result,
+the default asks for confirmation, and `--yes` applies without prompting. It
+validates the legacy effective configuration first, moves shared structured
+configuration into schema 1 `detent.yaml`, leaves the `WORKFLOW.md` body
+byte-for-byte unchanged, moves structured local overrides to
+`detent.local.yaml` and keeps local prose in `WORKFLOW.local.md`. Files keep
+their permissions and line endings and are installed atomically; a conflicting
+destination, validation failure, concurrent edit or write failure leaves the
+original definition in place. Detent then reloads the split definition and
+proves its effective configuration matches the legacy one. Repeating the
+command after success is a no-op. Environment-variable references stay
+references and are never resolved or printed.
+
+With `workflow_ref` configured, Detent reads `WORKFLOW.md` and `detent.yaml`
+from the selected commit and applies local overlays from the working tree.
 
 ## How the subsystems fit together
 
@@ -694,8 +691,9 @@ and approval provenance. Historical policies and approvals remain readable.
 
 `dependency_auto_unblock`, `blocked_recovery`, and `blocker_auto_promote` are
 opt-in tracker automations: the first advances work whose dependencies cleared,
-the second revives agent-recoverable PR maintenance, and the third promotes
-blockers when they enter configured states.
+the second routes items with persisted PR-maintenance reason codes to a repair
+lane, and the third promotes resolved blockers out of configured states. See
+[dependency workflows](dependency-workflows.md).
 
 GitHub and Linear trackers also receive a default Statuspage base URL through
 `tracker.status_page_url`; set that key to override the provider endpoint.
@@ -846,7 +844,7 @@ worker:
 The token-resolution timeout applies to each `gh auth token` invocation. Detent
 tries the command up to three times with short backoff before recording a
 same-attempt infrastructure wait; these failures do not consume issue attempt
-or failure-breaker budgets. Increase the timeout when the host credential store
+budgets. Increase the timeout when the host credential store
 can legitimately take longer than 15 seconds.
 
 After resolving `gh`, Detent classifies an exact orchestrator token or any token
@@ -881,8 +879,8 @@ current body declarations. Remove a body declaration to remove its blocker
 
 `agent` is the orchestration policy: concurrency, turn and session limits,
 retry brakes, spend limits, shutdown, dispatch priority, automatic promotion,
-state-specific instructions, learned context, skill drafts, and follow-up
-work. `agents.backends` defines pluggable Codex, Claude Code, or Pi processes, while
+state-specific instructions, learned context, skills, and follow-up
+work. `agents.backends` defines pluggable Codex, Claude Code, Pi, OpenCode, or Antigravity processes, while
 `agents.routes` selects a backend and model by role or issue selector.
 
 `codex` is the legacy/default Codex backend configuration and remains the
@@ -896,6 +894,19 @@ Pi requires native-trusted isolation; sandboxed/read-only turns, resume,
 Detent dynamic tools and persisted history hydration are unsupported in this
 initial integration. See [Pi backend configuration and limitations](pi-agent.md)
 for a complete route example, authentication and an opt-in smoke test.
+
+OpenCode uses `kind: opencode`, `protocol: acp`, and `command: opencode`.
+Routes select an explicit `provider/model`, including OpenCode Go models.
+It supports scoped Detent MCP tools and requires native-trusted isolation.
+Corrections start fresh from published source and findings; persisted OpenCode
+sessions are not resumed across workspaces.
+
+Antigravity uses `kind: antigravity`, `protocol: stream-json`, and `command: agy`.
+Routes select an exact model ID from `agy models`; `options.home` names the
+required dedicated, signed-in Antigravity home and `options.effort` sets the
+default reasoning effort. It supports scoped Detent MCP tools, requires
+native-trusted isolation, and does not support image attachments or resume. See
+[Antigravity backend](antigravity.md).
 
 Implementation workers on automatically owned Git branches request a bounded
 recovery checkpoint when a duration, turn, or no-progress limit stops them.
@@ -1004,20 +1015,25 @@ and prevent claims and dispatch without consuming an issue failure allowance.
 The existing project polling retries setup until it succeeds. Other projects
 and runners remain eligible.
 
-Use workspace hooks for worktree or attempt preparation. Move project tool
-installation from `hooks.after_create`, `hooks.before_run`, or Sprite pool
-customer `bootstrap` into this script. Pool `bootstrap` is reserved for
-prerequisites that cannot live in a readable repository file, such as fetching
-credentials through a customer's secret service or obtaining the checkout.
+Workspace hooks (`hooks.after_create`, `hooks.before_run`) cover worktree or
+attempt preparation; `hooks.runner_setup` covers project tool installation.
+Sprite pool customer `bootstrap` covers prerequisites that cannot live in a
+readable repository file, such as fetching credentials through a customer's
+secret service or obtaining the checkout.
 
-### Intake, retrospectives, routines, and admission
+### Retired local-board configuration
 
-`intake.sources`, `retro`, `routines`, and `backlog_admission` are scheduled
-features of repository trackers. `tracker.kind: hub_native` rejects
-`intake.sources` and `routines`, `retro` requires a `github` or `memory`
-tracker, and `backlog_admission` needs candidate selectors that native trackers
-do not provide. Native cutover refuses a workflow that still enables any of
-them.
+The local `intake`, `retro`, `routines`, and `backlog_admission` blocks are
+retired. Workflow loading rejects them even when disabled. GitHub tracker
+status keys (`github_status_source`, `project_slug`, `status_field`,
+`status_label_prefix`, and `write_probe_issue`) and the local dashboard's
+`server.host`, `server.port`, and `server.board_snapshot_stale_after_seconds`
+are retired as well. Keep `server.kanban.allowed_transitions` for native
+workflow transitions.
+
+Runner `global.yaml` files reject `projects`, `dashboard_access`,
+`trust_loopback_peer_read`, and `global.local_intake_enabled`. Errors name the
+retired key. Register-generated runner configuration remains supported.
 
 ## Fleet staleness warnings
 
@@ -1028,11 +1044,9 @@ recent entry. Repeated entries can still raise a cumulative warning when their
 residency exceeds the lane threshold within
 `observability.staleness.lane_reentry_window_hours`. Human-gate lanes emit one
 reminder at their threshold, then remain quiet until the lane changes or
-`observability.staleness.human_gate_rearm_hours` passes. Sticky breaker and
-operator parks with a recorded cause are excluded from lane aging because the
-Blocked lane already carries their operator signal. A `park_cause_stale`
-warning replaces lane aging when recorded evidence is cleared or can no longer
-be verified.
+`observability.staleness.human_gate_rearm_hours` passes. Current typed human actions and operator stops remain visible in Blocked
+and do not generate stale-park warnings. Machine outcomes retry with capped
+backoff.
 
 Operator-facing warnings use the same authorization selector as board and
 runtime rows. Item warnings outside that selector are excluded before they are
@@ -1095,22 +1109,22 @@ codex:
   deliverable_elicitation_allowlist:
     - server: codex_apps
       tool: github.create_pull_request
-      repository: digitaldrywood/detent
+      repository: example-org/example-project
     - server: codex_apps
       tool: github.update_pull_request
-      repository: digitaldrywood/detent
+      repository: example-org/example-project
     - server: codex_apps
       tool: github.add_comment_to_issue
-      repository: digitaldrywood/detent
+      repository: example-org/example-project
     - server: codex_apps
       tool: github.update_issue_comment
-      repository: digitaldrywood/detent
+      repository: example-org/example-project
     - server: codex_apps
       tool: github.update_issue
-      repository: digitaldrywood/detent
+      repository: example-org/example-project
     - server: codex_apps
       tool: github.create_issue
-      repository: digitaldrywood/detent
+      repository: example-org/example-project
 ```
 
 The allowlist is a narrow exception to `codex.approval_policy`, not a broader
@@ -1204,10 +1218,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `agent.effort.merge` | `string` | `none` | No | must be one of low, medium, high, xhigh, max, ultracode |
 | `agent.effort.rework` | `string` | `none` | No | must be one of low, medium, high, xhigh, max, ultracode |
 | `agent.experimental_thread_resume` | `boolean` | `true` | No | None |
-| `agent.failure_breaker` | `object` | `see child fields` | No | None |
-| `agent.failure_breaker.cooldown_seconds` | `integer` | `3600` | No | must be greater than 0 |
-| `agent.failure_breaker.same_class_limit` | `integer` | `5` | No | must be greater than 0 |
-| `agent.failure_breaker.window_seconds` | `integer` | `3600` | No | must be greater than 0 |
 | `agent.followups` | `object` | `see child fields` | No | None |
 | `agent.followups.enabled` | `boolean` | `true` | No | None |
 | `agent.instructions_by_state` | `mapping<string, string>` | `{}` | No | state "__invalid__" must reference a configured workflow state |
@@ -1224,9 +1234,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `agent.lessons.path` | `string` | `".detent/lessons.md"` | No | must be a relative path inside the workspace |
 | `agent.lessons.postmortem_max_tokens` | `integer` | `1024` | No | must be greater than 0 |
 | `agent.lessons.recall_n` | `integer` | `10` | No | must be greater than or equal to 0 |
-| `agent.lifetime_limit_override_label` | `string` | `"allow-lifetime-limit"` | No | None |
-| `agent.lifetime_session_limit` | `integer` | `120` | No | must be greater than or equal to 0 |
-| `agent.lifetime_token_limit` | `integer` | `750000000` | No | must be greater than or equal to 0 |
 | `agent.max_concurrent_agents` | `integer` | `10` | No | must be greater than 0 |
 | `agent.max_concurrent_agents_by_state` | `mapping<string, integer>` | `{}` | No | limits must be positive integers |
 | `agent.max_retry_backoff_ms` | `integer` | `300000` | No | must be greater than 0 |
@@ -1242,9 +1249,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `agent.merge_fast_path.fairness_age_seconds` | `integer` | `7200` | No | must be greater than 0 |
 | `agent.merge_worker_max_duration_ms` | `integer` | `21600000` | No | must be greater than 0 |
 | `agent.merge_worker_startup_timeout_ms` | `integer` | `240000` | No | must be greater than 0 |
-| `agent.no_progress_spend_limit_usd` | `number` | `3` | No | must be greater than or equal to 0 |
-| `agent.no_progress_timeout_ms` | `integer` | `5400000` | No | must be greater than or equal to 0 |
-| `agent.no_progress_token_limit` | `integer` | `25000000` | No | must be greater than or equal to 0 |
 | `agent.output_truncation` | `object` | `see child fields` | No | None |
 | `agent.output_truncation.max_bytes` | `integer` | `0` | No | must be greater than or equal to 0 |
 | `agent.overload_retry_delay_ms` | `integer` | `45000` | No | must be greater than 0 |
@@ -1257,9 +1261,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `agent.shutdown` | `object` | `see child fields` | No | None |
 | `agent.shutdown.drain_timeout_ms` | `integer` | `75000` | No | must be greater than or equal to 0 |
 | `agent.skills` | `object` | `see child fields` | No | None |
-| `agent.skills.creation` | `object` | `see child fields` | No | None |
-| `agent.skills.creation.enabled` | `boolean` | `true` | No | None |
-| `agent.skills.creation.max_drafts_per_run` | `integer` | `1` | No | must be greater than 0 |
 | `agent.skills.enabled` | `boolean` | `true` | No | None |
 | `agent.skills.max_skills_in_prompt` | `integer` | `100` | No | must be greater than 0 |
 | `agent.skills.path` | `string` | `".detent/skills"` | No | must be a relative path inside the workspace |
@@ -1279,21 +1280,21 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `agents.backends[].options.deliverable_elicitation_allowlist[].server` | `string` | `none` | No | None |
 | `agents.backends[].options.deliverable_elicitation_allowlist[].tool` | `string` | `none` | No | None |
 | `agents.backends[].options.disallowed_tools` | `list<string>` | `[] for Claude Code` | No | None |
-| `agents.backends[].options.effort` | `string` | `none for Claude Code` | No | must be one of low, medium, high, xhigh, max, ultracode |
+| `agents.backends[].options.effort` | `string` | `none` | No | must be one of low, medium, high, xhigh, max, ultracode |
 | `agents.backends[].options.extra_args` | `list<string>` | `[] for Claude Code` | No | None |
 | `agents.backends[].options.include_partial_messages` | `boolean` | `false for Claude Code` | No | None |
 | `agents.backends[].options.model_provider` | `string` | `none for Codex` | No | must be a sanitized label containing only letters, numbers, dots, underscores, or hyphens |
 | `agents.backends[].options.permission_mode` | `string` | `"bypassPermissions" for Claude Code` | No | must be one of default, acceptEdits, bypassPermissions<br>must not be plan for unattended workers |
-| `agents.backends[].options.read_timeout_ms` | `integer` | `5000 for Codex` | No | must be greater than or equal to 0 |
+| `agents.backends[].options.read_timeout_ms` | `integer` | `60000 for Codex` | No | must be greater than or equal to 0 |
 | `agents.backends[].options.service_tier` | `string` | `none for Codex` | No | None |
 | `agents.backends[].options.session_dir` | `string` | `none for Pi` | No | None |
 | `agents.backends[].options.shell` | `string` | `platform default shell` | No | None |
-| `agents.backends[].options.stall_timeout_ms` | `integer` | `Codex: 300000; Claude Code: 0; Pi: 0` | No | must be greater than or equal to 0 |
+| `agents.backends[].options.stall_timeout_ms` | `integer` | `Codex: 300000; Claude Code: 0; Pi: 0; OpenCode: 0; Antigravity: 0` | No | must be greater than or equal to 0 |
 | `agents.backends[].options.thinking_level` | `string` | `none for Pi` | No | must be one of off, minimal, low, medium, high, xhigh, max |
 | `agents.backends[].options.thread_sandbox` | `string` | `"workspace-write" for Codex` | No | None |
 | `agents.backends[].options.tools` | `list<string>` | `["read","bash","edit","write","grep","find","ls"] for Pi` | No | must contain only Pi built-in tools: read, bash, edit, write, grep, find, ls |
 | `agents.backends[].options.turn_sandbox_policy` | `mapping<string, value>` | `{} for Codex` | No | None |
-| `agents.backends[].options.turn_timeout_ms` | `integer` | `Codex: 3600000; Claude Code: 0; Pi: 0` | No | must be greater than or equal to 0 |
+| `agents.backends[].options.turn_timeout_ms` | `integer` | `Codex: 3600000; Claude Code: 0; Pi: 0; OpenCode: 0; Antigravity: 0` | No | must be greater than or equal to 0 |
 | `agents.backends[].protocol` | `string` | `none` | No | must be app-server for codex<br>must be headless for claude_code<br>must be rpc for pi_agent |
 | `agents.backends[].provider` | `string` | `none` | No | must be a sanitized label containing only letters, numbers, dots, underscores, or hyphens |
 | `agents.routes` | `list<object>` | `[]` | No | None |
@@ -1316,29 +1317,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `agents.routes[].selector.labels.include` | `list<string>` | `[]` | No | None |
 | `agents.routes[].selector.or` | `list<mapping>` | `[]` | No | None |
 | `agents.routes[].selector.priority_in` | `list<integer>` | `[]` | No | values must be integers 1 through 4 |
-| `backlog_admission` | `object` | `see child fields` | No | None |
-| `backlog_admission.authors` | `object` | `see child fields` | No | None |
-| `backlog_admission.authors.allow` | `list<string>` | `[]` | No | None |
-| `backlog_admission.authors.allow_association` | `list<string>` | `[]` | No | requires author association, but tracker.kind hub_native cannot supply it<br>values must be one of OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, FIRST_TIME_CONTRIBUTOR, NONE |
-| `backlog_admission.auto_admit` | `boolean` | `false` | No | None |
-| `backlog_admission.auto_admit_by_label` | `mapping<string, boolean>` | `{}` | No | None |
-| `backlog_admission.auto_admit_min_confidence` | `number` | `0.9` | No | None |
-| `backlog_admission.criteria_section` | `string` | `none` | Conditional | is required |
-| `backlog_admission.effort_file` | `string` | `"WORKFLOW.md"` | No | must be WORKFLOW.md or AGENTS.md |
-| `backlog_admission.effort_section` | `string` | `none` | Conditional | is required when require_effort is true |
-| `backlog_admission.enabled` | `boolean` | `false` | No | None |
-| `backlog_admission.exclude_labels` | `list<string>` | `[]` | No | None |
-| `backlog_admission.max_candidates_per_run` | `integer` | `50` | No | must be greater than 0 |
-| `backlog_admission.max_open_proposals` | `integer` | `10` | No | must be greater than 0 |
-| `backlog_admission.max_proposals_per_run` | `integer` | `3` | No | must be greater than 0 |
-| `backlog_admission.proposal_expiry_days` | `integer` | `7` | No | must be greater than 0 |
-| `backlog_admission.require_effort` | `boolean` | `false` | No | None |
-| `backlog_admission.schedule` | `string` | `"*/15 * * * *"` | No | must be a valid five-field cron expression |
-| `backlog_admission.sources` | `object` | `see child fields` | No | must configure at least one selector |
-| `backlog_admission.sources.labels` | `list<string>` | `[]` | No | requires candidate selector labels, but tracker.kind hub_native does not declare complete label reads |
-| `backlog_admission.sources.states` | `list<string>` | `[]` | No | requires candidate selector states, but tracker.kind hub_native does not declare it<br>values must differ from target_state<br>values must name a configured workflow state |
-| `backlog_admission.sources.untracked` | `boolean` | `false` | No | requires candidate selector untracked, but tracker.kind hub_native does not provide github label status drift |
-| `backlog_admission.target_state` | `string` | `none` | Conditional | is required<br>must name a configured workflow state |
 | `budget` | `object` | `see child fields` | No | None |
 | `budget.billing_mode` | `string` | `none` | No | must be one of metered, subscription |
 | `budget.enabled` | `boolean` | `false` | No | None |
@@ -1356,7 +1334,7 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `codex.deliverable_elicitation_allowlist[].server` | `string` | `none` | Conditional | is required |
 | `codex.deliverable_elicitation_allowlist[].tool` | `string` | `none` | Conditional | is required |
 | `codex.model_provider` | `string` | `none` | No | must be a sanitized label containing only letters, numbers, dots, underscores, or hyphens |
-| `codex.read_timeout_ms` | `integer` | `5000` | No | must be greater than 0 |
+| `codex.read_timeout_ms` | `integer` | `60000` | No | must be greater than 0 |
 | `codex.service_tier` | `string` | `none` | No | None |
 | `codex.shell` | `string` | `platform default shell` | No | None |
 | `codex.stall_timeout_ms` | `integer` | `300000` | No | must be greater than or equal to 0 |
@@ -1419,23 +1397,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `identity.name` | `string` | `none` | Conditional | must not be blank |
 | `identity.owner_field` | `string` | `none` | No | must be blank when identity.ownership_mode is assignee |
 | `identity.ownership_mode` | `string` | `none` | No | identity.owner_field must be blank when identity.ownership_mode is assignee<br>must be one of assignee, field |
-| `intake` | `object` | `see child fields` | Conditional | tracker.repository is required for intake sources |
-| `intake.sources` | `list<object>` | `[]` | No | requires tracker.kind github<br>values path filters require a scheduled source |
-| `intake.sources[].creates` | `object` | `see child fields` | No | None |
-| `intake.sources[].creates.body` | `string` | `"{details}" when configured` | No | None |
-| `intake.sources[].creates.labels` | `list<string>` | `[]` | No | None |
-| `intake.sources[].creates.status` | `string` | `"Backlog" when configured` | No | must name a configured tracker state |
-| `intake.sources[].creates.title` | `string` | `"[{source}] {summary}" when configured` | No | None |
-| `intake.sources[].cron` | `string` | `none` | No | None |
-| `intake.sources[].dedupe_by` | `string` | `"fingerprint" when configured` | No | None |
-| `intake.sources[].enabled` | `boolean` | `true when configured` | No | None |
-| `intake.sources[].exclude_paths` | `list<string>` | `[]` | No | None |
-| `intake.sources[].kind` | `string` | `none` | Conditional | is required |
-| `intake.sources[].match` | `string` | `none` | No | must use field:value syntax |
-| `intake.sources[].name` | `string` | `none` | Conditional | is required<br>must contain only lowercase letters, numbers, dots, underscores, or hyphens |
-| `intake.sources[].paths` | `list<string>` | `[]` | No | None |
-| `intake.sources[].scan` | `string` | `none` | No | None |
-| `intake.sources[].secret` | `string` | `none` | Conditional | is required for webhook sources |
 | `observability` | `object` | `see child fields` | No | None |
 | `observability.dashboard_enabled` | `boolean` | `true` | No | None |
 | `observability.dispatch_stall_threshold_seconds` | `integer` | `7200` | No | must be greater than 0 |
@@ -1448,7 +1409,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `observability.otlp.headers` | `mapping<string, string>` | `{}` | No | None |
 | `observability.otlp.service_name` | `string` | `"detent"` | No | None |
 | `observability.otlp.timeout_ms` | `integer` | `5000` | No | None |
-| `observability.park_review_threshold` | `integer` | `3` | No | must be greater than 0 |
 | `observability.refresh_ms` | `integer` | `1000` | No | must be greater than 0 |
 | `observability.render_interval_ms` | `integer` | `16` | No | must be greater than 0 |
 | `observability.staleness` | `object` | `see child fields` | No | None |
@@ -1470,7 +1430,7 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `observability.staleness.webhook.url` | `string` | `none` | No | must be an absolute http or https URL |
 | `observability.stranded_active_threshold_seconds` | `integer` | `600` | No | must be greater than 0 |
 | `operator` | `object` | `see child fields` | No | None |
-| `operator.actions` | `list<string>` | `["return_retired_parks","clear_closed_dependencies","restore_stuck_merging"]` | No | must contain only return_retired_parks, clear_closed_dependencies, restore_stuck_merging, merge_when_wedged |
+| `operator.actions` | `list<string>` | `["clear_closed_dependencies","restore_stuck_merging"]` | No | must contain only clear_closed_dependencies, restore_stuck_merging, merge_when_wedged |
 | `operator.merge_wedge_seconds` | `integer` | `7200` | No | must be greater than 0 |
 | `plan` | `object` | `see child fields` | No | agents.backends.options.permission_mode must not be plan for unattended workers |
 | `plan.approval_label` | `string` | `"plan-approved"` | No | None |
@@ -1481,8 +1441,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `polling.conditional` | `boolean` | `true` | No | None |
 | `polling.interval_ms` | `integer` | `120000` | No | must be at least 60000<br>must be greater than 0 |
 | `polling.refresh_failure_threshold` | `integer` | `3` | No | must be greater than 0 |
-| `recovery` | `object` | `see child fields` | No | None |
-| `recovery.terminal_attempt_retry_limit` | `integer` | `3` | No | must be greater than or equal to 0 |
 | `release` | `object` | `see child fields` | No | warning: release.enabled: release automation is unavailable for tracker.kind hub_native, including deliverable.github_pull_request: true; requires tracker.kind github |
 | `release.enabled` | `boolean` | `false` | No | release.max_age_hours must be greater than 0 when release.enabled is true<br>release.min_merged_issues must be greater than 0 when release.enabled is true<br>release.require_green_ci must be true when release.enabled is true<br>tracker.repository must be owner/name when release.enabled is true |
 | `release.flaky_check_names` | `list<string>` | `[]` | No | must not be empty when release.rerun_flaky_once is true |
@@ -1492,29 +1450,8 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `release.required_check_names` | `list<string>` | `[]` | No | None |
 | `release.rerun_flaky_once` | `boolean` | `false` | No | release.flaky_check_names must not be empty when release.rerun_flaky_once is true |
 | `release.version_bump` | `string` | `"auto"` | No | must be auto |
-| `retro` | `object` | `see child fields` | No | None |
-| `retro.allow_public_cross_project_details` | `boolean` | `false` | No | None |
-| `retro.daily_issue_cap` | `integer` | `3 when configured` | No | must be greater than 0 |
-| `retro.enabled` | `boolean` | `false` | No | requires tracker.kind github |
-| `retro.fallback_threshold` | `integer` | `3 when configured` | No | must be at least 2 |
-| `retro.labels` | `list<string>` | `["retro"] when configured` | No | None |
-| `retro.lookback_days` | `integer` | `7 when configured` | No | must be greater than 0 |
-| `retro.min_occurrences` | `integer` | `2 when configured` | No | must be at least 2 |
-| `retro.product_repository` | `string` | `"digitaldrywood/detent" when configured` | No | must be owner/name |
-| `retro.receipt_baseline_multiple` | `number` | `4 when configured` | No | must be greater than 1 |
-| `retro.schedule` | `string` | `"0 3 * * *" when configured` | No | must be a valid five-field cron expression |
-| `retro.single_occurrence_severity` | `string` | `"critical" when configured` | No | must be one of info, warning, high, critical |
-| `retro.target_state` | `string` | `"Backlog" when configured` | No | must name a configured tracker state |
 | `review` | `object` | `see child fields` | No | agent.auto_promote.gate_wait_state must be one of source, review |
 | `review.human` | `boolean` | `false` | No | None |
-| `routines` | `list<object>` | `[]` | No | requires tracker.kind github |
-| `routines[].labels` | `list<string>` | `[]` | Conditional | labels must not be blank |
-| `routines[].max_findings_per_run` | `integer` | `3 when configured` | No | must be greater than 0 |
-| `routines[].max_open_findings` | `integer` | `10 when configured` | No | must be greater than 0 |
-| `routines[].name` | `string` | `none` | No | must be a sanitized label containing only letters, numbers, dots, underscores, or hyphens |
-| `routines[].prompt` | `string` | `none` | Conditional | is required |
-| `routines[].schedule` | `string` | `none` | Conditional | is required<br>must be a valid five-field cron expression |
-| `routines[].target_state` | `string` | `"Todo" when configured` | No | must name a configured workflow state |
 | `runners` | `object` | `see child fields` | No | None |
 | `runners.profile` | `string` | `none` | No | must name a declared runner profile |
 | `runners.profiles` | `mapping<string, mapping>` | `{}` | No | names must be lowercase ASCII tokens of at most 64 characters |
@@ -1525,7 +1462,7 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `schedule_ownership` | `object` | `see child fields` | No | None |
 | `schedule_ownership.backend` | `string` | `"github_ref"` | No | must be github_ref |
 | `schedule_ownership.branch` | `string` | `"detent-schedule-coordination"` | No | must be a valid branch name |
-| `schedule_ownership.enabled` | `boolean` | `false` | No | must be true when scheduled work is configured; add a schedule_ownership block with enabled: true and a shared key |
+| `schedule_ownership.enabled` | `boolean` | `false` | No | None |
 | `schedule_ownership.endpoint` | `string` | `none` | No | None |
 | `schedule_ownership.heartbeat_seconds` | `integer` | `300` | No | must be greater than zero<br>must leave more than twice max_clock_skew_seconds before lease expiry |
 | `schedule_ownership.key` | `string` | `none` | Conditional | is required when enabled is true |
@@ -1534,16 +1471,13 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `schedule_ownership.repository` | `string` | `none` | No | must use owner/name syntax<br>native schedule ownership requires an explicit schedule_ownership.repository to opt into GitHub coordination |
 | `schedule_ownership.retry_seconds` | `integer` | `120` | No | must be greater than zero |
 | `server` | `object` | `see child fields` | No | None |
-| `server.board_snapshot_stale_after_seconds` | `integer` | `900` | No | must be greater than 0 |
-| `server.host` | `string` | `"127.0.0.1"` | No | is required |
 | `server.kanban` | `object` | `see child fields` | No | None |
 | `server.kanban.allowed_transitions` | `mapping<string, list<string>>` | `{}` | No | None |
 | `server.kanban.issue_state_field_id` | `integer` | `0` | No | must be greater than 0 when set |
 | `server.kanban.mode` | `string` | `"read_only"` | No | must be one of read_only, integration |
 | `server.kanban.show_blocked_alerts` | `boolean` | `false` | No | None |
-| `server.port` | `integer` | `none` | No | must be greater than or equal to 0 |
-| `tracker` | `object` | `see child fields` | No | intake.sources[].creates.status must name a configured tracker state<br>retro.target_state must name a configured tracker state |
-| `tracker.api_key` | `string` | `none` | Conditional | or GitHub App credentials are required for github |
+| `tracker` | `object` | `see child fields` | No | None |
+| `tracker.api_key` | `string` | `none` | No | None |
 | `tracker.assignee` | `string` | `none` | No | None |
 | `tracker.authorization` | `object` | `see child fields` | No | None |
 | `tracker.authorization.and` | `list<mapping>` | `[]` | No | None |
@@ -1559,7 +1493,6 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `tracker.authorization.priority_in` | `list<integer>` | `[]` | No | values must be integers 1 through 4 |
 | `tracker.auto_provision` | `boolean` | `true` | No | None |
 | `tracker.blocked_recovery` | `object` | `see child fields` | No | None |
-| `tracker.blocked_recovery.breaker_cooldown_seconds` | `integer` | `86400` | No | must be greater than or equal to 0 |
 | `tracker.blocked_recovery.enabled` | `boolean` | `false` | Conditional | tracker.blocked_recovery.reason_codes must not be empty when tracker.blocked_recovery.enabled is true<br>tracker.blocked_recovery.source_states must not be empty when tracker.blocked_recovery.enabled is true<br>tracker.blocked_recovery.target_state is required when tracker.blocked_recovery.enabled is true<br>tracker.lanes with role active must include tracker.blocked_recovery.target_state when tracker.blocked_recovery.enabled is true |
 | `tracker.blocked_recovery.reason_codes` | `list<string>` | `["merge_conflict","stale_base","missing_current_head_ci"]` | No | must contain only merge_conflict, stale_base, missing_current_head_ci<br>must not be empty when tracker.blocked_recovery.enabled is true |
 | `tracker.blocked_recovery.source_states` | `list<string>` | `["blocked"]` | No | must not be empty when tracker.blocked_recovery.enabled is true<br>state names must be unique<br>state names must not be blank |
@@ -1580,16 +1513,15 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `tracker.dependency_auto_unblock.source_states` | `list<string>` | `["blocked"]` | No | must not be empty when tracker.dependency_auto_unblock.enabled is true<br>state names must be unique<br>state names must not be blank |
 | `tracker.dependency_auto_unblock.target_state` | `string` | `"Todo"` | Conditional | is required when tracker.dependency_auto_unblock.enabled is true |
 | `tracker.endpoint` | `string` | `"https://api.github.com/graphql" for github; unused otherwise` | No | None |
-| `tracker.github_app_id` | `string` | `none` | Conditional | is required for github app |
-| `tracker.github_app_installation_id` | `string` | `none` | Conditional | is required for github app |
-| `tracker.github_app_private_key` | `string` | `none` | Conditional | or tracker.github_app_private_key_path is required for github app |
-| `tracker.github_app_private_key_path` | `string` | `none` | Conditional | tracker.github_app_private_key or tracker.github_app_private_key_path is required for github app |
+| `tracker.github_app_id` | `string` | `none` | No | None |
+| `tracker.github_app_installation_id` | `string` | `none` | No | None |
+| `tracker.github_app_private_key` | `string` | `none` | No | None |
+| `tracker.github_app_private_key_path` | `string` | `none` | No | None |
 | `tracker.github_graphql_min_remaining_reserve` | `integer` | `1000` | No | must be greater than 0 |
 | `tracker.github_graphql_warn_remaining` | `integer` | `500` | No | must be greater than 0 |
 | `tracker.github_rest_debug_logging` | `boolean` | `false` | No | None |
 | `tracker.github_rest_fanout_max_requests` | `integer` | `80` | No | must be greater than or equal to 0 |
 | `tracker.github_rest_min_remaining_reserve` | `integer` | `1000` | No | must be greater than 0 |
-| `tracker.github_status_source` | `string` | `"project_v2"` | No | None |
 | `tracker.github_unstarted_check_threshold_seconds` | `integer` | `900` | No | must be greater than 0 |
 | `tracker.github_webhook_secret` | `string` | `none` | No | None |
 | `tracker.http_idle_conn_timeout_ms` | `integer` | `90000` | No | must be greater than 0 |
@@ -1785,7 +1717,7 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `tracker.issues[].updated_at` | `mapping` | `none` | No | None |
 | `tracker.issues[].url` | `string` | `none` | No | None |
 | `tracker.issues[].workpad_signal` | `mapping` | `none` | No | None |
-| `tracker.kind` | `string` | `none` | Yes | backlog_admission.authors.allow_association requires author association, but tracker.kind hub_native cannot supply it<br>backlog_admission.sources.labels requires candidate selector labels, but tracker.kind hub_native does not declare complete label reads<br>backlog_admission.sources.states requires candidate selector states, but tracker.kind hub_native does not declare it<br>backlog_admission.sources.untracked requires candidate selector untracked, but tracker.kind hub_native does not provide github label status drift<br>intake.sources requires tracker.kind github<br>is required<br>must be one of github, hub_native; migrate retired trackers to hub_native<br>retro.enabled requires tracker.kind github<br>routines requires tracker.kind github<br>warning: release.enabled: release automation is unavailable for tracker.kind hub_native, including deliverable.github_pull_request: true; requires tracker.kind github |
+| `tracker.kind` | `string` | `none` | Yes | is required<br>must be hub_native; migrate retired trackers to hub_native<br>warning: release.enabled: release automation is unavailable for tracker.kind hub_native, including deliverable.github_pull_request: true; requires tracker.kind github |
 | `tracker.lanes` | `list<object>` | `[{"name":"Backlog","role":"holding"},{"name":"Human Review","role":"holding"},{"name":"Blocked","role":"holding"},{"name":"Todo","role":"active"},{"name":"In Progress","role":"active"},{"name":"Closed","role":"terminal"},{"name":"Cancelled","role":"terminal"},{"name":"Canceled","role":"terminal"},{"name":"Duplicate","role":"terminal"},{"name":"Done","role":"terminal"}]` | No | agent.stop_run.target_state must be included in tracker.lanes with role holding<br>with role active must include Rework when tracker.dependency_auto_unblock.enabled is true<br>with role active must include tracker.blocked_recovery.target_state when tracker.blocked_recovery.enabled is true<br>with role holding state names must not be blank |
 | `tracker.lanes[].name` | `string` | `none` | Conditional | must not be blank |
 | `tracker.lanes[].role` | `string` | `none` | No | must be active, holding or terminal |
@@ -1793,13 +1725,9 @@ only to resettable budget pacing and never clears a per-issue hard hold.
 | `tracker.local_sqlite.path` | `string` | `none` | No | None |
 | `tracker.local_sqlite.project_id` | `string` | `none` | No | None |
 | `tracker.priority_map` | `string or mapping` | `{"High":2,"Low":4,"Medium":3,"No priority":null,"Urgent":1}` | No | option names must not be blank<br>ranks must be integers 1 through 4 or null |
-| `tracker.project_slug` | `string` | `none` | Conditional | is required for github project_v2 |
-| `tracker.repository` | `string` | `none` | Conditional | is required for intake sources<br>must be owner/name when release.enabled is true |
+| `tracker.repository` | `string` | `none` | No | must be owner/name when release.enabled is true |
 | `tracker.state_map` | `string or mapping` | `{}` | No | state names must not be blank |
-| `tracker.status_field` | `string` | `"Status"` | No | None |
-| `tracker.status_label_prefix` | `string` | `"detent:"` | No | None |
 | `tracker.status_page_url` | `string` | `"https://www.githubstatus.com" for github; unused otherwise` | No | must be an absolute http or https base URL without credentials, path, query, or fragment |
-| `tracker.write_probe_issue` | `string` | `none` | No | None |
 | `worker` | `object` | `see child fields` | No | .extra_network_domains: extra network domains must be unique lowercase exact DNS hosts |
 | `worker.allow_local_binding` | `boolean` | `global.worker.allow_local_binding, otherwise false` | No | None |
 | `worker.compute_rates` | `mapping<string, mapping>` | `{}` | No | None |

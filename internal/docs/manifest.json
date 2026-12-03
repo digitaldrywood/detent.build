@@ -1,139 +1,79 @@
 {
   "schema": 1,
   "repository": "https://github.com/digitaldrywood/detent",
-  "tag": "v0.164.2",
-  "tag_object_sha": "ee30f13ec312d004c5ca11494b4d769e6585c291",
-  "commit_sha": "13d15fec6a142058dd74d1275256bfa261442958",
-  "synced_at": "2026-10-22T15:58:27Z",
+  "tag": "v0.194.0",
+  "tag_object_sha": "e86d08004ed12af29fff2c0a367d731bed4ebe0f",
+  "commit_sha": "d9f7c73fda0903517ac64de1715ea39054377e36",
+  "synced_at": "2026-12-03T16:03:48Z",
   "files": [
     {
       "path": "admission.md",
-      "sha256": "59ff3e78fdabd1cd42edf043743ed965905182789a9db56852013d1da9257d77"
+      "sha256": "cc01c46575bc00ae0d0cd151a76fd3dd7c9966c6987fae98eef592897465ac3d"
+    },
+    {
+      "path": "antigravity.md",
+      "sha256": "70415a0d8de7388fa27784c2b4bebd0670a722bc75d0776684a3984d4995b0b4"
     },
     {
       "path": "api-mcp-setup.md",
-      "sha256": "d85153cc02d656f53e498b16e8dfb65c779b0aa0e8064b9fe2f761a010c22756"
+      "sha256": "319ac5fd90006a6311041b5f21c6b1df626fee07fc3736a4c05d616115056044"
     },
     {
-      "path": "artifact-access-contract.md",
-      "sha256": "350acbfa7895834875bd57bca634e3b6bad495b8a0f39eff4b1dc61866316bd5"
-    },
-    {
-      "path": "artifacts-deployment.md",
-      "sha256": "6f317eaf565007b5239b80c6588cbd4698b80abb948bc3f2819e102350af341b"
-    },
-    {
-      "path": "branching.md",
-      "sha256": "1363173389e1af309992cd208fd3b7190b967bd29509831c60f3b93733ed5566"
-    },
-    {
-      "path": "brand/detent-mark-mono.svg",
-      "sha256": "1127acfa9d7e3e143d9d4ae04ef87fff91d1e7e7cb27ecdb68cab141719a37de"
-    },
-    {
-      "path": "brand/detent-mark.svg",
-      "sha256": "7aa1db5ff04dfde2da96084c45197a8d0fae5b3702a6f865385cae7e20b31c9d"
+      "path": "architecture/multi-tenancy.md",
+      "sha256": "0bb5c30233d9bb64d092a1a505a67b961c80642125b457403ee2cdab2836823c"
     },
     {
       "path": "cli.md",
-      "sha256": "5c251f8c3fff9d5a38e276d5514a80b8a39cb46b92ba5bbe1d3a3f2137a5e77f"
-    },
-    {
-      "path": "cloud-attachments.md",
-      "sha256": "4a3bc8cfe5ed46bfc4b56257cd68cbbae0da0e0a7d23fe24dd3e39256de7aeec"
-    },
-    {
-      "path": "cloud-domain-migration.md",
-      "sha256": "3f80e7a7f86060ebb38dcd4088770e07288bc68cbb450232dd027e9d53b8767d"
-    },
-    {
-      "path": "cloud-hub-rfc.md",
-      "sha256": "281d78a8be11482684877114b30c50666e0273b254fa832f7dcd2833535ef9f1"
+      "sha256": "73aa2e06a115fa67539a4f7bbf673edc1a968416c5840d2034250f98b7647922"
     },
     {
       "path": "cloud-onboarding.md",
-      "sha256": "4fda7d0aa4bd521af612805e2bc1805a425afe1674491ec55d2ef6f1e0c27ea3"
-    },
-    {
-      "path": "cloud-pilot-evidence.md",
-      "sha256": "61b5e54a25c83c2a2ebfcc7c8265d23c9d8a4870cac00211bd27ff7b909820e2"
-    },
-    {
-      "path": "cloud-workflow-migration.md",
-      "sha256": "452a692091dbd8f363d7020c6809d245b8e1f2c4ae576b6e6279a8e57ec0d5f4"
-    },
-    {
-      "path": "comparison.md",
-      "sha256": "911aec73d6aa38f3f74e240a08a39a5378735c8c3a53ef69ad0dd5a6ea06d96d"
+      "sha256": "b7ae6f2d326e81e338dc4aeb5e5aa357b14dcb067d46901e83815d6d46ef23b5"
     },
     {
       "path": "concepts.md",
-      "sha256": "b51fb71d7901aa7260ff5326b7bcf6bf4f190c0a63964e2ff3c0d3104e33b2d0"
+      "sha256": "97e4f3f60240d6ecc42f8f98cec0706b8731be87a4f067febbdd4bdb99f90636"
     },
     {
       "path": "config.md",
-      "sha256": "1b5aa1b13b0e6a9f820dc70575834053a203244823bfe8e79b42dfcd6031b121",
+      "sha256": "f81096d547871eb13cb6a90a9894ede826e79ab812f819329ee52103ff2511f2",
       "generated": true
     },
     {
-      "path": "conversation/configuration-map.md",
-      "sha256": "26941aa4570a2fb7c82fdea1edd41d9e7b4b8e807d8276090511795d632de16e"
-    },
-    {
-      "path": "conversation/decisions.md",
-      "sha256": "af939b6ec939eb08ccd2c63120ef3842ad8eddf8dedab3d67874218189535ca3"
-    },
-    {
-      "path": "conversation/design-inventory.md",
-      "sha256": "e9a7ac92bb5ee056fcaf200e0e498e610be32725710815c4cae5f4d03bc9c693"
-    },
-    {
-      "path": "conversation/operations.md",
-      "sha256": "3e62a2f058cb79f32056173db95fb5f54190ae7b2b3c7951bda45433e9fa1988"
-    },
-    {
       "path": "dashboard-api.md",
-      "sha256": "c34cca6f4426fd72445d71f11f384d0a36b23820d36fb9b570496962ca90e8fb"
+      "sha256": "fb1212838a6e8247cba125142ad5b4ad4163740e05483cf6188be8648dd8096f"
     },
     {
       "path": "dependency-workflows.md",
-      "sha256": "800d700988f3b2fe57551661c2101ab41cb0c632de57b026561db71446341ec5"
-    },
-    {
-      "path": "deployment-mcp-fixtures.md",
-      "sha256": "c017148e226126705bf898f2ab4ef29f88c568a6ca6f5005d91655f4f9608833"
+      "sha256": "744ee70bb1aee9f650b0996667b5b70d4d8cfdef1ff47460f6a2cb200813b22d"
     },
     {
       "path": "design-system/README.md",
-      "sha256": "a5869d14180ba3b49d92f24f64649a04cea210576d92a34917bd1cbf0d4cea7a"
+      "sha256": "bdccc51320f681e46225579ce4a7d04401b52a1ef0214b64e6cd0aa38d5c735c"
     },
     {
       "path": "design-system/accessibility.md",
-      "sha256": "ff8717b36e7ca24d12542b8e84b6cc6d3d80667b2a13dc4409369e7631f7089f"
+      "sha256": "c3e572a3ec63ca5b453ee6197b13cdd5aa809619513b64a4aade040c1b03ed71"
     },
     {
       "path": "design-system/brand.md",
-      "sha256": "86791ca7cef60c33133f1063500db9239c623e37375fd1ab6ce712ba3e6cbf55"
-    },
-    {
-      "path": "design-system/color-review.md",
-      "sha256": "548b9c9252e677658dc49f386ef4303e617523a39edd0a3e1f5ef271a7a83143"
+      "sha256": "303a296dcf2952b64165fbda18d6d0584585cd09ba508432dff6fd7498a5f870"
     },
     {
       "path": "design-system/components.md",
-      "sha256": "51dcd7092ce30fff53639edc684dd5ce1f6601f04967bceecaea3336e90e4028"
+      "sha256": "5dcb9a27f8cfde4cdcaac1d1a646b697bb9d7b9bfdc2b082a8cefd56013dfe32"
     },
     {
       "path": "design-system/contributing.md",
-      "sha256": "cdc31a9e873c5b460c5e9dc966f4243f181075ba382d43b71575f6a913fd8b6d"
+      "sha256": "961aae8ecde0a9a3320e4f49603efe9d85adc7fe1979baacce582fc184365b9c"
     },
     {
       "path": "design-system/element-catalog.md",
-      "sha256": "a9e2730eee947ff07dd8194e033949768e9c8a98fd33cad936881abc04690e4f"
+      "sha256": "bd09c1196d18f903dade6d17bf790a17661f37eccd895efd48049a0e78023437"
     },
     {
       "path": "design-system/foundations.md",
-      "sha256": "0bbb58ed801b3421d43f59dbedb85a746cb0c7201f6fd8bd37bee5db14960f55"
+      "sha256": "4bc8fa3c85deedd8f08808e8cf0e1f710a8a871c76b180ee9c405312adbf624b"
     },
     {
       "path": "design-system/images/button.jpg",
@@ -173,19 +113,11 @@
     },
     {
       "path": "design-system/patterns.md",
-      "sha256": "94b888f8e896ab212d71602ee317295178740d5c59e3f7e6e6845c35abfd5ea4"
-    },
-    {
-      "path": "design-system/workpad.md",
-      "sha256": "76c7bdc332a5a27df194500a6a3ff685ce28d5d5abf927aa7f2f48f320eb0d66"
-    },
-    {
-      "path": "development.md",
-      "sha256": "d1e3295ae10d5b59a0e54a78152185a40029f4b3a1ffe53ac55f8eb2ca10fef4"
+      "sha256": "eaad68e59cb690ca200c20fac72afa3c91c6dc64a0cdedb66d12ee0a7c077465"
     },
     {
       "path": "diagnosis.md",
-      "sha256": "27b9d545e036d8d1fcdbeacd8f621482cd425199531b84140f9cf7a1a59e1f24"
+      "sha256": "25182908dcd0bba5a1ded0e7eecad06a5b73239de9bddff9326d1655e27519f1"
     },
     {
       "path": "examples/artifacts/Caddyfile",
@@ -197,27 +129,35 @@
     },
     {
       "path": "examples/artifacts/service.json",
-      "sha256": "9ee47b1c92c09d702d1cc49efaadb48a21d665c8e556cb01fd7ba54bedfa0880"
+      "sha256": "4ea17a6f8606a785b43635f6e8f0e14fb6104620946ae05745c093e5e548b314"
     },
     {
       "path": "examples/cloud/connection.conf",
       "sha256": "93aa8e1d02cacaa09ac1a4faa88680b37d0462ca09fb01d15f71cd2969a26b06"
     },
     {
+      "path": "examples/cloud/detent-cloud.service.d/socket.conf",
+      "sha256": "510adde947e60fd7532cc26913b07cd589daf4ebd7fccb5f29797b78248cb878"
+    },
+    {
+      "path": "examples/cloud/detent-cloud.socket",
+      "sha256": "30588064bc3376cd128529d547dac9b0708f1d355626efc6fac3a8a22059a4cc"
+    },
+    {
       "path": "examples/cloud/nginx-check.conf",
-      "sha256": "4ef0585eb6b71714b12ee2518a3ef793f3fb0f22924f98b6974e7a19c6500e64"
+      "sha256": "f66e0e900aa3d7a14b936e4640b5180cd057c533daa914b4871799e901ba8a49"
     },
     {
       "path": "examples/cloud/production.conf",
-      "sha256": "5f08a25c102a798953874bd913f3da6ccee2759ca9e98c526a2cf124bcdb89ad"
+      "sha256": "849b5ed96964290657c0692fe62e855e13fadf15a4bdc75a4ffae7548837db98"
+    },
+    {
+      "path": "examples/cloud/socket-activation.md",
+      "sha256": "47f5a0fd2f5fe209afa2c19ae3a6235d7a01e2e789e232800048bb907a7bf5fc"
     },
     {
       "path": "examples/cloud/staging.conf",
-      "sha256": "7eacc4509979abfbdd4e88250f678515fc014e0e38ab24e434fd8abadd4967e5"
-    },
-    {
-      "path": "examples/detent-cloud-migration-workflow.json",
-      "sha256": "20524a1ba7ffb7bf79535274634e2e1b394a12b054f5aa95c30815bb48ed0e88"
+      "sha256": "9ac3763645199a54f713426550c22478546d29362653fca3df15f27f186be204"
     },
     {
       "path": "examples/hub/Caddyfile",
@@ -225,211 +165,83 @@
     },
     {
       "path": "examples/hub/README.md",
-      "sha256": "2441c20ce8782facd0c3068049ac323ef6dd41c3865ad46ecd94f1fd55befb58"
+      "sha256": "c87e73b56613ee0bbf70a6bdd4244ba4b545d29ceeb15660e53ed2ebcdba3f4f"
     },
     {
       "path": "examples/hub/com.digitaldrywood.detent.hub.plist",
-      "sha256": "18065a16f350cce0a1dd295958250cb4ca3ec593e34742c601cc39d7f0971a02"
+      "sha256": "9d1e82bbc46df304d1b957357665ee81b0046c4166533063f4ca60cb4d4e8d34"
     },
     {
       "path": "examples/hub/detent-hub.service",
-      "sha256": "a92c1399facd320ddb337478c6bf325dadd3cc0ede8bf1c6d039639a2d070523"
+      "sha256": "929f1f5cb2125f30682f798ff857b0ab28d371a8bf66bd333e22ea5aeaa81ec2"
     },
     {
-      "path": "github-profiles.md",
-      "sha256": "e40a428ca3cf8215c4afc5e23bf84b7e40a7bf7659423ace4b77855a80735ee6"
+      "path": "examples/hub/detent-hub.service.d/socket.conf",
+      "sha256": "ab4bde973bd645c1c523a8764685743b3268e0ee9b440336b4592a00bf7a45d1"
+    },
+    {
+      "path": "examples/hub/detent-hub.socket",
+      "sha256": "09639dfde05295d59e1a13a5c26d9989821ef0c6b4b0b8d291f32496edefe29b"
     },
     {
       "path": "hosted-allowances.md",
-      "sha256": "f0cd1f70543044d508f8df1c4c727970469b7c7e8096ee4ee4f176b6f3984e88"
-    },
-    {
-      "path": "hosted-billing.md",
-      "sha256": "33aa78ac4a51fdd7907e0df04d95a8f265ee752b14614da633e712d8562dbcc7"
-    },
-    {
-      "path": "hosted-identity.md",
-      "sha256": "18adcf1c808f12c71e090175552fec2d89bef2e45cf1fcfff32e50bbb4b1047c"
+      "sha256": "1981a4c55a8c4c2d9c40b357aca398eaff25a85d137d23a15c8da692b849b2cc"
     },
     {
       "path": "hub-api.md",
-      "sha256": "8d794f75546016563decb5e7fbc820dc790d4caff56cb552ffb1c204e265115e"
+      "sha256": "35891c0b02b70ecfe499e3ac71963593e5240b26571196038a6ddbbc83f0649c"
     },
     {
       "path": "hub-local-migration.md",
-      "sha256": "dc381b15fd130f6cdc0b33185fdaf32d180288828d16c2d3985d217b843bc481"
+      "sha256": "824105c9666863ca8abbd557d3874587f6e99eee342444da9956d362cd84245c"
     },
     {
       "path": "hub-self-hosting.md",
-      "sha256": "8fc77215c75f6802323770b72cb6434abde951d8d66d65efb55a4512efabe84e"
-    },
-    {
-      "path": "instruction-activity-audit.md",
-      "sha256": "4250d833e93047761c940e687f39d71ffe5bf843a55418cf221d8aa74314f462"
-    },
-    {
-      "path": "instruction-cost.md",
-      "sha256": "ac2e7f0ed650b9a7789a08688388acdaf5a7b5bb6f07568e0912ae5795c71b99"
+      "sha256": "2d19de6451d036940a3e4ff2493d59d6f39329c732eaf959e6e14f370e1bebab"
     },
     {
       "path": "invariants.md",
-      "sha256": "b345c539f50bd2ee9027ae7380a0376f14eaec256e8199d428ed92ac066b159d"
-    },
-    {
-      "path": "local-board-migration.md",
-      "sha256": "180449e5e36737330dc7360af14f9e5b034c21ccd629c37deda8d6629cd92763"
+      "sha256": "bca38d27a8e0754732682074dd7ce7f00dbcf9635ff1d3cba10a389dfdcc47c7"
     },
     {
       "path": "local-models-ollama.md",
-      "sha256": "4cf651e97b09d3f2c21d3cd79f4d797df691343bb0ffd443d38a56e5dfc61930"
+      "sha256": "912087d754613bd8197be2c02573b76e31406fee4e08e7a56b9fda18c646ae21"
     },
     {
       "path": "mcp-capabilities.md",
-      "sha256": "66ee6e67be7d7ebdf684dee97bb16c65df7d38d47c0dd7985588a741b5c9cf9f"
-    },
-    {
-      "path": "monthly-budgets.md",
-      "sha256": "ef6ebdde577c1015f2ed1c844649e995f3e5a8a07eff4d066872c71b393cefa2"
-    },
-    {
-      "path": "native-implementation-review-rollout.md",
-      "sha256": "51085a793a5256792e89c333068df9e0dd47632ae7e950aaaba86c5cf2ff8be7"
-    },
-    {
-      "path": "native-issue-archive.md",
-      "sha256": "cb37a4f1875ade033b03df49e0973604f107a77fb740e6d17a7231be17ce1044"
+      "sha256": "00cf55d0e8db8a5304c9377393d4b392f4cd2880a48acd44080976a2ebcf81bd"
     },
     {
       "path": "native-review.md",
-      "sha256": "986f1f03446e75c0035feb8a7769140874a4a103d9b6fab5617cd404eae9155a"
+      "sha256": "d8ea22420ede50878614d12c304889c7cc144030f5c592f956e204ce3481c483"
     },
     {
       "path": "operations.md",
-      "sha256": "30671b35ba3869689c645e51f92dec9a24a0c54cd47e3d6692ea410a0e3b9042"
+      "sha256": "2028bf8673d9be5e577b506120bb7e0e2307fc68180adfef61fb3bc8956c6cfc"
     },
     {
       "path": "pi-agent.md",
-      "sha256": "252ddab37ed6b8bcdfcdcf06149d0348eb6adb438f6835c8350d65f1dd1c85c6"
+      "sha256": "a46679115be578a94c63fe2b7a9fab2e0bb9f79002806d7017c43aff5e90fd67"
     },
     {
       "path": "project-delivery.md",
-      "sha256": "a0f14c3acde0f02aa1705b3e6aad5972501ececa6ffa71f41fbf13a0a432f945"
-    },
-    {
-      "path": "redesign-contrast.md",
-      "sha256": "9d01e401cab5ec60ead2539424dcbeab068ad39f3c841e4704c025520f63cc71"
-    },
-    {
-      "path": "release.md",
-      "sha256": "9948cf02e906295db349d420b0b3a95bae44622bf7c67b95f7c3a7c52ca5f3cd"
+      "sha256": "69195989862e042c399eecb4f583cd72b2c0f275fd2a7beae1369d4c5d700849"
     },
     {
       "path": "runner-capacity.md",
-      "sha256": "030ebbc8734653a4bb892a7c613af3c469f1d8902e82593b1fd52d20a9685b22"
+      "sha256": "d5fdeaae91ae7494e57a3b16e46a2f22f5365fd67178f73f9d12120e822d5593"
     },
     {
       "path": "runner-usage.md",
-      "sha256": "ce5c797779b073aca18d20444e62fbbc189f5b0e42926eca78c73229ca480a71"
-    },
-    {
-      "path": "scheduled-cloud-diagnostics.md",
-      "sha256": "5a608adc4d523a1f1c3a28331dfabeab3109235cb109a0f36809801666e161e5"
+      "sha256": "f911b9da02fadff3597f22fa28f941ebdb5cfd957cedd75b49bdb53760063399"
     },
     {
       "path": "sprite-runners.md",
-      "sha256": "09ab93fd4f4aab9e81abf68233e31b32fc016b27294558254db7ca19be56b1fa"
-    },
-    {
-      "path": "sprite-usage.md",
-      "sha256": "86cf31aa89dcca2a094e0cd8b3b74b23ce9baa17d9302452facc0837873c0048"
-    },
-    {
-      "path": "sprites-cloud-runners-spike.md",
-      "sha256": "dd3710e688c61782b56e9ffb000ec8b94584ca30b137f5fa2b0dbccdcb80992d"
-    },
-    {
-      "path": "structured-workpad-signaling-migration.md",
-      "sha256": "db2fc0f0bebb69e4188eeed1f58432530d1c54ed70e2381e13217cb7341b3ae9"
-    },
-    {
-      "path": "superpowers/specs/2026-09-11-merge-lane-operator-invariants-design.md",
-      "sha256": "1e75a7ccecbbff42d40c7fbb2995550c895e3523019427e5394adbc4f0755446"
-    },
-    {
-      "path": "templates/WORKFLOW.issue_field.md",
-      "sha256": "d742bc4c51f83f6988cf4e16890a32ab202793d2d74be00fe96706b5a47fce09"
-    },
-    {
-      "path": "templates/WORKFLOW.label.md",
-      "sha256": "d742bc4c51f83f6988cf4e16890a32ab202793d2d74be00fe96706b5a47fce09"
-    },
-    {
-      "path": "templates/WORKFLOW.project_v2.md",
-      "sha256": "d742bc4c51f83f6988cf4e16890a32ab202793d2d74be00fe96706b5a47fce09"
-    },
-    {
-      "path": "templates/blocked-handoff.md",
-      "sha256": "26edc79be011570080127c7d587cd3dee4dbe5eb14237e3beaad6a54473aecea"
-    },
-    {
-      "path": "templates/detent-orchestration-workflow.patch",
-      "sha256": "0ab9d844637643a102d5b5930186d83ef8bf4088599321745bae864cebcafb98"
-    },
-    {
-      "path": "templates/detent.issue_field.yaml",
-      "sha256": "4b931bd213aa831a24a650aea8de8418729258addecf4597e94cbef47bf80dc5"
-    },
-    {
-      "path": "templates/detent.label.yaml",
-      "sha256": "69ba95ebdbe7befa50cb91ad869c6dedb6f6064bbeb37d8fba5adef8b973419e"
-    },
-    {
-      "path": "templates/detent.project_v2.yaml",
-      "sha256": "059d80ff12a0bfe896cc6f30bdb3c2cccf2734b0aef2589256ebb0cc71fc8c2e"
-    },
-    {
-      "path": "templates/onboarding-legacy-paragraphs.md",
-      "sha256": "aadea4bfb5d6b512e83367916eb0808469eaaabaa7faa953ba21c8817919c99e"
-    },
-    {
-      "path": "templates/templates.go",
-      "sha256": "babdd164d429e250c20f17d2c6079c27e60721f1ffa632e01bdf88e1ecd7e259"
-    },
-    {
-      "path": "test-suite-audit.md",
-      "sha256": "9961c942bd0e59f478898f916a9993232ca8e629cb5b0f5505556a64c729f0ec"
-    },
-    {
-      "path": "thread-resume-spike.md",
-      "sha256": "ec13ff956c4a4897d3fe6579e47f513fd3d54d2ec6d983cd6f88abf1c982b728"
-    },
-    {
-      "path": "validation/test-suite-audit/codex-review-keep.tsv",
-      "sha256": "e6293a2b4b6545947e3992bf419a1876fbce3d68776c827b9f38d7284554f3f0"
-    },
-    {
-      "path": "validation/test-suite-audit/codex-verify-25.tsv",
-      "sha256": "2d67f7e93f4589e90d61dd402422a666c530562b3252e3f2ffe00d25bbe3743f"
-    },
-    {
-      "path": "validation/test-suite-audit/deleted.tsv",
-      "sha256": "15ea074dd12c449475c52ecccd84ce5e9897f07e55287ee4f2bf4a787f7e5520"
-    },
-    {
-      "path": "validation/test-suite-audit/near-duplicates.tsv",
-      "sha256": "a099d44b578faccba05e46b2e99d487d2f8cd5b68b2b38f32659b243b87b9535"
+      "sha256": "6868862bb110ceab25fd074f3a6842c9393d3141986138a578e6f151c1c8b135"
     },
     {
       "path": "webhook-freshness.md",
-      "sha256": "e98d299502ef2656df38130f71975313cb4d6e8e7d1fc9ed6b0aa43b98627f6d"
-    },
-    {
-      "path": "workflow-layout-migration.md",
-      "sha256": "e6229218d88285d4872157d1af032d33e683c49e107027e5660b3fef8e008955"
-    },
-    {
-      "path": "workspace-retention.md",
-      "sha256": "35f019384a2d742451bc7f1b03daef5785c46cd832a90554705aec6b395f8ea1"
+      "sha256": "8b9dd7c02147e4d6329e104a92cab03029f6102b1b868702d4e0e46395c79533"
     }
   ]
 }

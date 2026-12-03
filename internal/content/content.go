@@ -1,10 +1,10 @@
 // Package content holds the site's factual copy in one place.
 //
 // Every claim here is traceable to the Detent repository — README.md,
-// detent.yaml, docs/comparison.md, docs/concepts.md, docs/cloud-onboarding.md,
-// docs/hosted-allowances.md, or docs/hub-self-hosting.md. Nothing in this
-// package is invented, and nothing describes behavior the repository cannot
-// substantiate.
+// detent.yaml, WORKFLOW.md, docs/concepts.md, docs/cloud-onboarding.md,
+// docs/hosted-allowances.md, docs/hub-self-hosting.md, or docs/antigravity.md.
+// Nothing in this package is invented, and nothing describes behavior the
+// repository cannot substantiate.
 package content
 
 import (
@@ -22,7 +22,6 @@ const (
 	LicenseURL        = "https://github.com/digitaldrywood/detent/blob/main/LICENSE"
 	IssuesURL         = "https://github.com/digitaldrywood/detent/issues"
 	ContributingURL   = "https://github.com/digitaldrywood/detent/blob/main/CONTRIBUTING.md"
-	CIURL             = "https://github.com/digitaldrywood/detent/actions/workflows/ci.yml"
 	CodexCLIURL       = "https://github.com/openai/codex"
 
 	DocsBase = RepoURL + "/blob/" + docs.CommitSHA + "/docs/"
@@ -33,36 +32,44 @@ const (
 	CloudSignUpURL = CloudURL + "auth/oidc/start?screen_hint=sign-up"
 	ContactURL     = "mailto:" + LegalContactEmail
 
-	// Version is hand-maintained and will rot. It should come from the
-	// releases API or a build flag; until then TestVersionMatchesBare keeps the
-	// two spellings in sync, and nothing else.
-	Version     = "v0.164.2"
-	VersionBare = "0.164.2"
+	// Version is the fallback release tag when the GitHub releases watcher is
+	// disabled or has not refreshed yet. TestVersionMatchesBare keeps Version
+	// and VersionBare in sync.
+	Version     = "v0.194.0"
+	VersionBare = "0.194.0"
 	License     = "FSL-1.1-ALv2"
 
 	HomeTitle       = "Agent work orchestration"
-	HomeHeadline    = "Your process, at agent speed."
-	HomeDescription = "Detent is an orchestration layer for agent work. Write issues on a board whose lanes and gates your workflow defines; " +
-		"Detent hands each ready issue to an agent on a machine you control, checks the result against your gates, and moves it forward. " +
-		"Code, video, documents, or office workflows. Start free on Detent Cloud, or self-host the Hub."
-	HomeHeroDeckBeforeTodo = "You put an issue in "
-	HomeHeroDeckAfterTodo  = ". A runner on a machine you control claims it, runs Codex or Claude Code against the " +
-		"contract you checked in, and moves it between the states your workflow defines, holding it wherever you put a gate."
-	HomeHeroStatement = "Instead of steering one agent through a chat, you run your own process across many agents at once."
+	HomeHeadline    = "Run coding agents against your process, not in a chat window."
+	HomeDescription = "Detent is an orchestration layer for agent work. Put issues on a board whose lanes and gates you define; " +
+		"Detent runs each ready issue on a machine you control using Codex, Claude Code, or Antigravity, checks the result against your gates, and lands changes one at a time. " +
+		"Start free on Detent Cloud, or self-host the Hub."
+	HomeHeroDeckBeforeTodo = "Put an issue in "
+	HomeHeroDeckAfterTodo  = ". A runner on a machine you control picks it up, runs Claude Code, Codex, Antigravity, or OpenCode against the " +
+		"workflow checked into your repo, checks the result against your gates, and lands accepted changes one at a time."
+	HomeHeroStatement = "Start free on Detent Cloud with 2 concurrent runs and no card, using the agent logins you already pay for—or self-host the same Hub."
 
 	DetentREADMEURL             = RepoURL + "/blob/" + docs.CommitSHA + "/README.md"
-	DefiniteStatesHeading       = "A detent makes position definite."
-	DefiniteStatesDefinition    = "A detent is the catch that holds a moving part at a defined position until it is deliberately released: the click-stop on a dial, the notch on a ratchet. It does two things at once. It resists movement out of a position, and it makes the set of positions definite. Detent is named for the second one."
-	DefiniteStatesWhereQuestion = "Where is it?"
-	DefiniteStatesWhereAutonomy = "You steer a session and course-correct when it drifts."
-	DefiniteStatesWhereDetent   = "At a state your workflow defines, on the board."
+	DefiniteStatesHeading       = "Why it's called Detent"
+	DefiniteStatesDefinition    = "A detent is the catch that holds a moving part at a fixed stop until you release it, like the click-stop on a dial. Detent holds each piece of work at a defined state on the board and only moves it forward when the gate you configured clears."
+	DefiniteStatesWhereQuestion = "Where is the work?"
+	DefiniteStatesWhereAutonomy = "Buried in a chat session you have to read through to see what happened."
+	DefiniteStatesWhereDetent   = "In a named lane on the board, with its live runner, model, and check status visible."
 	DefiniteStatesWaitQuestion  = "What is it waiting on?"
-	DefiniteStatesWaitAutonomy  = "Whatever you tell it next."
-	DefiniteStatesWaitDetent    = "The gate you configured: your gate command on the finished change, an automated validator, or a person in Human Review."
-	DefiniteStatesMoveQuestion  = "Who moves it?"
-	DefiniteStatesMoveAutonomy  = "You, by talking to the agent."
-	DefiniteStatesMoveDetent    = "The runtime when the condition is met, or you by changing the state."
-	DefiniteStatesLaneRail      = "The board above and the lane rail below show where each piece of work sits. It is always at a state the workflow defines, so you never have to read through an agent session to find it."
+	DefiniteStatesWaitAutonomy  = "You, to notice it stopped and tell it what to do next."
+	DefiniteStatesWaitDetent    = "Whatever gate you configured: your check command, an automated validator, a security audit, or a person in Human Review."
+	DefiniteStatesMoveQuestion  = "Who moves it forward?"
+	DefiniteStatesMoveAutonomy  = "You, by steering the agent one prompt at a time."
+	DefiniteStatesMoveDetent    = "The runtime when your gate passes, or you when you approve or move the card."
+	DefiniteStatesLaneRail      = "Every item sits in a state your workflow defines, so you can check the board instead of scrolling through five open agent transcripts."
+
+	// StartWithAIPrompt mirrors the quick-connect AI setup prompt in
+	// web/conversation/src/app/fleet/EnrollRunner.tsx in digitaldrywood/detent.
+	StartWithAIPrompt = "Help me connect this computer and repository to Detent Cloud:\n" +
+		"1. Check if `detent` is already installed using `command -v detent` and `detent version`. If not installed, install it with `brew install digitaldrywood/tap/detent` (or `curl -fsSL https://raw.githubusercontent.com/digitaldrywood/detent/main/install.sh | sh`). If already installed, check whether it is out of date and ask me before updating.\n" +
+		"2. Check which supported Detent coding CLIs are installed and signed in (`claude`, `codex`, `agy`, or `opencode`) and check GitHub access (`gh auth status` for private repos). Only one signed-in coding CLI is needed: if one is ready, use it; if more than one is available, ask me which one to use; if none are signed in, tell me which login command to run.\n" +
+		"3. From the root of this repository, run `detent connect`. It will open my browser so I can approve this computer, install the background runner, and link the repo (no tokens are needed in chat).\n" +
+		"4. If this repository does not have `detent.yaml` and `WORKFLOW.md` yet, help me create starter files and run `detent doctor` to confirm everything is ready."
 )
 
 var versionAvailability = []VersionAvailability{
@@ -106,15 +113,15 @@ type Lane struct {
 
 // Lanes is the delivery path in Detent's own production workflow.
 var Lanes = []Lane{
-	{"Todo", "todo", "Claimed by the scheduler when capacity and dependencies allow."},
-	{"In Progress", "in-progress", "A Codex or Claude Code agent is working on a runner, in an isolated worktree on its own branch."},
-	{"Human Review", "human-review", "Held. The workflow asked for a human gate; nothing advances until you release it."},
-	{"Rework", "rework", "A failed gate or review feedback sent the work back for another pass."},
-	{"Merging", "merging", "The runner that holds the project lands the change on the base branch with plain git, one at a time."},
-	{"Done", "done", "Landed, or closed as cancelled."},
+	{"Todo", "todo", "Ready for a runner to pick up as soon as capacity and dependencies allow."},
+	{"In Progress", "in-progress", "An agent (Codex, Claude Code, or Antigravity) is actively working in an isolated Git worktree on its own branch."},
+	{"Human Review", "human-review", "Optional human gate. When review.human is true, the Change Request waits here until you approve it or request changes."},
+	{"Rework", "rework", "A failed check, review finding, or landing conflict sent the work back with the failure output for another pass."},
+	{"Merging", "merging", "The runner that holds the project lands the accepted change on the base branch with plain git, one change at a time."},
+	{"Done", "done", "Landed on the base branch, or closed when no source change is needed."},
 }
 
-// Step is one numbered stage in the how-it-works mechanism, drawn from the
+// Step is one numbered stage in the how-it-works flow, drawn from the
 // README's "How it works" section.
 type Step struct {
 	Num     int
@@ -128,71 +135,69 @@ type Step struct {
 var Steps = []Step{
 	{
 		Num:     1,
-		Title:   "Pick a Hub",
-		Body:    "The Hub holds the board, the issues, the review decisions, and the policy each project runs under. Use Detent Cloud, or run the same Hub yourself.",
-		Detail:  "Detent Cloud has a free plan that needs no card. Self-hosting is free and needs no Detent Cloud account.",
+		Title:   "Start on Detent Cloud or self-host the Hub",
+		Body:    "The Hub holds your board, issues, Change Requests, chat threads, and project policy. Use Detent Cloud, or run the same Hub binary on your own PostgreSQL-backed host.",
+		Detail:  "Detent Cloud's Free plan needs no credit card. Self-hosting is free and requires no Detent Cloud account.",
 		DocPath: "cloud-onboarding.md",
 		DocName: "Cloud onboarding",
 	},
 	{
 		Num:     2,
-		Title:   "Enroll a runner",
-		Body:    "A runner is a machine you enroll: a laptop, a build server, a VM, or a Fly Sprite. It keeps your checkout, your agent sign-ins, and your toolchain.",
-		Detail:  "Nothing that touches your code runs on the Hub. Cloud assigns each runner its allowed projects and model selection.",
+		Title:   "Run detent connect on your machine",
+		Body:    "Run detent connect from your repository. It detects your local coding CLIs (Claude Code, Codex, Antigravity, OpenCode), signs in via your browser with no tokens to paste, installs the background runner, and offers to link the repo.",
+		Detail:  "Your code and model credentials stay on your runner—a laptop, build server, VM, or Fly Sprite.",
 		DocPath: "sprite-runners.md",
 		DocName: "Runners on Fly Sprites",
 	},
 	{
 		Num:   3,
-		Title: "Commit the contracts",
-		Body:  "detent.yaml is the machine contract: lanes, gate command, review policy, scheduling, retries, and budgets. WORKFLOW.md is the agent contract: how to work in this repository and what done means.",
-		Detail: "Trusted workflow definitions from the repository's default branch apply automatically. " +
-			"The README's Start with AI prompt drafts both files for your review.",
+		Title: "Commit detent.yaml and WORKFLOW.md",
+		Body:  "detent.yaml defines your lanes, gate command, review policy, and limits. WORKFLOW.md tells the agent how to work in your repository and what done looks like.",
+		Detail: "Trusted workflow definitions from your default branch apply automatically. You can let Codex or Claude Code draft both files for you with the setup prompt.",
 		DocPath: "concepts.md",
 		DocName: "Concepts",
 	},
 	{
 		Num:     4,
-		Title:   "You put an issue in Todo",
-		Body:    "A runner that holds the project claims it, creates an isolated worktree, and starts Codex or Claude Code with the issue and WORKFLOW.md. The issue moves to In Progress.",
-		Detail:  "The agent works on its own branch and runs your gate command. When it commits, the runner publishes a Change Request on the Hub with the diff.",
+		Title:   "Drop an issue in Todo",
+		Body:    "An available runner claims the issue, creates an isolated Git worktree, and launches your configured agent with the issue and WORKFLOW.md. The card moves to In Progress.",
+		Detail:  "The agent works on its own branch and runs your checks. When it finishes, the runner publishes a Change Request on the Hub with the diff.",
 		DocPath: "concepts.md",
 		DocName: "Board states",
 	},
 	{
 		Num:   5,
-		Title: "Gates decide",
-		Body:  "With review.human: false an accepted change goes straight to Merging. With review.human: true it waits in Human Review until a person approves it or sends it back.",
-		Detail: "Workflows can add an automated validator and a security audit. Detent's own config sends a failed gate back to Rework " +
-			"with its output.",
+		Title: "Your gates check the work",
+		Body:  "With review.human: false, an accepted change moves straight to Merging. With review.human: true, it pauses in Human Review until someone approves it or requests changes.",
+		Detail: "You can also enable an automated validator and a per-change security audit. Failed checks send the item to Rework with the exact output.",
 		DocPath: "native-review.md",
 		DocName: "Native review",
 	},
 	{
 		Num:     6,
-		Title:   "Landing is serialized",
-		Body:    "In Merging, the runner that holds the project lands the change on the base branch with plain git, one change at a time. Then the issue is Done.",
-		Detail:  "A change that cannot land goes to Blocked with its reason instead of landing broken.",
+		Title:   "Changes land one at a time",
+		Body:    "In Merging, the runner lands each accepted change on your base branch with plain git, one at a time, then moves the issue to Done.",
+		Detail:  "If a change can't land cleanly, it returns to Rework with the reason instead of breaking your base branch.",
 		DocPath: "concepts.md",
 		DocName: "Board states",
 	},
 }
 
-// ProofPoint is a substantiated claim for the credibility section.
+// ProofPoint is a substantiated claim for the open-source/source page.
 type ProofPoint struct {
 	Title string
 	Body  string
 }
 
 var ProofPoints = []ProofPoint{
-	{"Free to start", "Detent Cloud's Free plan needs no card: two concurrent runs, with unlimited projects, members, repositories, and runners."},
-	{"Self-host for free", "Run the same Hub on your own host. No Detent Cloud account, subscription, or billing is required."},
-	{"Agents on your machines", "Runners keep your checkout, your toolchain, and your Codex or Claude Code sign-in. Detent stores no model credentials."},
-	{"Serialized landing", "One change lands at a time, on the base branch, after your gates clear. A change that cannot land goes to Blocked with its reason."},
-	{"A runner fleet", "Enroll laptops, build servers, VMs, or Fly Sprites, and route each runner to the projects it may work."},
-	{"Capacity you can see", "Concurrent work is counted per organization. A claim at the limit waits in its lane until a slot frees; nothing is refused at filing."},
-	{"MCP for your own agents", "The Hub exposes its board, issues, changes, runners, and settings over MCP, so your agent can file issues and review changes."},
-	{"Source available", "FSL-1.1-ALv2. Each release becomes Apache 2.0 on its second anniversary."},
+	{"Free to start", "Detent Cloud's Free plan needs no card: 2 concurrent runs, with unlimited projects, members, repositories, and runners."},
+	{"Free to self-host", "Run the same Hub binary on your own PostgreSQL-backed host with no Cloud account, subscription, or billing."},
+	{"Runs on your machines", "Runners keep your repo checkout, toolchain, and Codex, Claude Code, or Antigravity login. Detent stores no model credentials."},
+	{"Serialized landing", "Accepted changes land on the base branch one at a time after your gates clear. Anything that can't land goes back to Rework with its reason."},
+	{"Flexible runner fleet", "Enroll laptops, build servers, VMs, or Fly Sprites, and choose which projects each runner is allowed to pick up."},
+	{"Predictable concurrency", "Concurrent work is counted per organization. When all slots are busy, ready issues wait in their lane until a slot frees up."},
+	{"Built-in MCP server", "The Hub exposes its board, issues, changes, runners, and settings over MCP so your own agents can file issues and inspect runs."},
+	{"Source available", "Licensed under FSL-1.1-ALv2. Every release converts to Apache 2.0 two years after publication."},
 }
 
 // InstallTarget is one platform tab on the install surface.
@@ -216,50 +221,50 @@ var InstallTargets = []InstallTarget{
 		Key:     "macos",
 		Label:   "macOS",
 		Shell:   "sh",
-		Primary: Command{"Homebrew, if you already manage CLI tools with brew", "brew install digitaldrywood/tap/detent"},
+		Primary: Command{"Install with Homebrew", "brew install digitaldrywood/tap/detent"},
 		Others: []Command{
-			{"Or build from source with Go", "go install github.com/digitaldrywood/detent/cmd/detent@latest"},
+			{"Or use the shell installer (verifies SHA-256 checksums)", "curl -fsSL https://raw.githubusercontent.com/digitaldrywood/detent/main/install.sh | sh"},
 		},
-		Footnote: "Upgrade with brew upgrade digitaldrywood/tap/detent.",
+		Footnote: "Upgrade Homebrew installs with brew upgrade digitaldrywood/tap/detent.",
 	},
 	{
 		Key:     "linux",
 		Label:   "Linux",
 		Shell:   "sh",
-		Primary: Command{"Shell installer, which downloads the release archive and verifies its SHA-256 checksum", "curl -fsSL https://raw.githubusercontent.com/digitaldrywood/detent/main/install.sh | sh"},
+		Primary: Command{"Shell installer (downloads the release archive and verifies its SHA-256 checksum)", "curl -fsSL https://raw.githubusercontent.com/digitaldrywood/detent/main/install.sh | sh"},
 		Others: []Command{
-			{"Or a native .deb, so apt owns the binary, removal, and upgrades",
+			{"Or install a native .deb package",
 				"DETENT_VERSION=" + VersionBare + " DETENT_ARCH=amd64 \\\n" +
 					"  curl -LO \"https://github.com/digitaldrywood/detent/releases/download/v${DETENT_VERSION}/detent_${DETENT_VERSION}_linux_${DETENT_ARCH}.deb\" \\\n" +
 					"  && sudo apt install \"./detent_${DETENT_VERSION}_linux_${DETENT_ARCH}.deb\""},
-			{"Or a native .rpm",
+			{"Or install a native .rpm package",
 				"DETENT_VERSION=" + VersionBare + " DETENT_ARCH=amd64 \\\n" +
 					"  curl -LO \"https://github.com/digitaldrywood/detent/releases/download/v${DETENT_VERSION}/detent_${DETENT_VERSION}_linux_${DETENT_ARCH}.rpm\" \\\n" +
 					"  && sudo rpm -Uvh \"./detent_${DETENT_VERSION}_linux_${DETENT_ARCH}.rpm\""},
 			{"Homebrew works on Linux too", "brew install digitaldrywood/tap/detent"},
 		},
-		Footnote: "The installer writes to /usr/local/bin when writable, otherwise $HOME/.local/bin. Set DETENT_INSTALL_DIR to override.",
+		Footnote: "The shell installer writes to /usr/local/bin when writable, otherwise $HOME/.local/bin. Set DETENT_INSTALL_DIR to override.",
 	},
 	{
 		Key:     "windows",
 		Label:   "Windows",
 		Shell:   "powershell",
-		Primary: Command{"Winget, if it already manages your developer tools", "winget install --id DigitalDrywood.Detent --source winget"},
+		Primary: Command{"Install with Winget", "winget install --id DigitalDrywood.Detent --source winget"},
 		Others: []Command{
-			{"Or Scoop, for a user-local install", "scoop bucket add digitaldrywood https://github.com/digitaldrywood/scoop-bucket\nscoop install detent"},
-			{"Or the PowerShell installer, for bootstrap and CI images", "irm https://raw.githubusercontent.com/digitaldrywood/detent/main/install.ps1 | iex"},
+			{"Or install with Scoop", "scoop bucket add digitaldrywood https://github.com/digitaldrywood/scoop-bucket\nscoop install detent"},
+			{"Or use the PowerShell installer", "irm https://raw.githubusercontent.com/digitaldrywood/detent/main/install.ps1 | iex"},
 		},
-		Footnote: "The PowerShell installer verifies the SHA-256 checksum, installs to %LOCALAPPDATA%\\detent\\bin, and adds it to the user PATH.",
+		Footnote: "The PowerShell installer verifies the SHA-256 checksum, installs to %LOCALAPPDATA%\\detent\\bin, and adds it to your user PATH.",
 	},
 	{
 		Key:     "source",
 		Label:   "Source",
 		Shell:   "sh",
-		Primary: Command{"Any platform, straight from the module path", "go install github.com/digitaldrywood/detent/cmd/detent@latest"},
+		Primary: Command{"Build from a verified release source archive (needs Go 1.27.3)", "go build -trimpath -ldflags \"$(cat BUILD_LDFLAGS)\" -o detent ./cmd/detent"},
 		Others: []Command{
-			{"Or run the repository-local installer from a checkout", "./install.sh"},
+			{"Or run the repository-local installer from a git checkout (needs Go 1.27.3 and Node 24)", "./install.sh"},
 		},
-		Footnote: "Source builds need Go 1.26 or newer. detent update prints the recommended command rather than overwriting a source-built binary.",
+		Footnote: "Download detent_<version>_source.tar.gz from GitHub Releases and verify its checksums before building. Raw git checkouts need Node 24 and make build for the embedded web app.",
 	},
 }
 
@@ -273,130 +278,48 @@ type Requirement struct {
 
 var Requirements = []Requirement{
 	{
-		Name:   "A Hub to enroll against",
-		Detail: "A Detent Cloud organization, free to create, or a Hub you run yourself. The runner registers against its URL.",
-		Verify: "detent hub runner register --help",
+		Name:   "A Hub to connect to",
+		Detail: "Create a free Detent Cloud organization (detent connect signs you in via your browser), or point your runner at a self-hosted Hub URL.",
+		Verify: "detent connect --help",
 	},
 	{
-		Name:   "Codex CLI or Claude Code, signed in on the runner",
-		Detail: "Runners drive agents through their own CLIs, using the sign-in already on the machine. Detent stores no model credentials.",
-		Verify: "codex login · claude auth login",
+		Name:   "A signed-in agent CLI on the runner",
+		Detail: "detent connect automatically detects Claude Code, Codex CLI, Antigravity (agy), and OpenCode, plus Pi or Ollama. Detent uses the sign-in already on that machine and stores no model credentials.",
+		Verify: "claude auth status · codex login status",
 	},
 	{
-		Name:   "Your repository and its toolchain",
-		Detail: "The runner clones linked repositories under its workspace root and runs your gate command there, so the build tools your gate needs must be installed.",
+		Name:   "Git and your project's build tools",
+		Detail: "The runner clones linked repositories under its workspace root and runs your gate command locally, so whatever tools your build and tests need should be installed there.",
 		Verify: "git --version",
 	},
 	{
-		Name:     "Go 1.26 or newer",
-		Detail:   "Only for go install or building from source. Release binaries need nothing installed.",
-		Verify:   "go version",
+		Name:     "PostgreSQL (self-hosted Hub only)",
+		Detail:   "Only needed if you run your own Hub. Detent Cloud manages the Hub and database for you; runners never connect to a database.",
+		Verify:   "psql --version",
 		Optional: true,
 	},
 }
 
-// Competitor is a column in the comparison matrix.
-type Competitor struct {
-	Name string
-	URL  string
-	What string
-}
-
-// Competitors mirrors docs/comparison.md, last updated October 7, 2026.
-var Competitors = []Competitor{
-	{"Detent", RepoURL, "Single-binary Go orchestrator: a Hub (Detent Cloud or self-hosted) holds the board and policy, and enrolled runners execute issues as gated changes."},
-	{"Copilot agent", "https://docs.github.com/en/copilot/concepts/agents/cloud-agent/about-cloud-agent", "GitHub's paid issue- or prompt-to-branch-and-PR agent."},
-	{"Cursor", "https://cursor.com/cloud", "IDE-first agent product with cloud and background agents, automations, and optional self-hosted workers."},
-	{"Hermes", "https://github.com/NousResearch/hermes-agent", "Nous's MIT personal assistant with memory, skills, model providers, and a messaging gateway."},
-	{"OpenClaw", "https://github.com/openclaw/openclaw", "MIT personal assistant centered on a local gateway and cross-channel automation."},
-	{"Hyperagent", "https://www.hyperagent.com/", "Airtable's closed-source, cloud-hosted agent platform for persistent agents with identity, tools, and knowledge."},
-}
-
-// Verdict is one cell in the comparison matrix.
-type Verdict struct {
-	// Mark is "yes", "partial", "no", or "na".
-	Mark string
-	Note string
-}
-
-// Row is one capability across every tool. Cells are ordered to match Competitors.
-type Row struct {
-	Capability string
-	Cells      []Verdict
-}
-
-// Matrix mirrors the feature matrix in docs/comparison.md exactly.
-var Matrix = []Row{
-	{"Self-hosted, no vendor control plane", []Verdict{
-		{"yes", "self-hosted Hub"}, {"no", ""}, {"no", ""}, {"yes", ""}, {"yes", ""}, {"no", "hosted"},
-	}},
-	{"Agents run on your own machines", []Verdict{
-		{"yes", "enrolled runners"}, {"no", ""}, {"partial", "self-hosted workers"}, {"yes", ""}, {"yes", ""}, {"no", "cloud"},
-	}},
-	{"Board/tracker-native (issue→change)", []Verdict{
-		{"yes", "native tracker, optional GitHub"}, {"yes", "GH Issues"}, {"no", ""}, {"no", ""}, {"no", ""}, {"no", "own workspace"},
-	}},
-	{"Deterministic gated landing", []Verdict{
-		{"yes", ""}, {"no", ""}, {"no", ""}, {"no", ""}, {"no", ""}, {"no", ""},
-	}},
-	{"Budget / cost caps", []Verdict{
-		{"yes", ""}, {"partial", ""}, {"partial", ""}, {"no", ""}, {"no", ""}, {"yes", "hosted controls"},
-	}},
-	{"Multi-project", []Verdict{
-		{"yes", ""}, {"yes", ""}, {"yes", ""}, {"no", ""}, {"no", ""}, {"partial", "workspace-scoped"},
-	}},
-	{"Runner fleet routing and capacity", []Verdict{
-		{"yes", ""}, {"no", ""}, {"no", ""}, {"no", ""}, {"no", ""}, {"partial", "hosted agent controls"},
-	}},
-	{"Model choice, BYO subscription", []Verdict{
-		{"yes", "Codex and Claude Code"}, {"yes", "vendor-managed"}, {"yes", "vendor-managed"}, {"yes", ""}, {"yes", ""}, {"no", "cloud-managed"},
-	}},
-	{"Local skills / workflows (your e2e etc.)", []Verdict{
-		{"yes", ""}, {"no", ""}, {"partial", ""}, {"yes", ""}, {"yes", ""}, {"yes", "hosted skills/knowledge"},
-	}},
-	{"Multi-channel triggers", []Verdict{
-		{"partial", "tracker, conversations, MCP"}, {"partial", "GitHub"}, {"partial", "IDE/cloud tasks"},
-		{"yes", "messaging gateway"}, {"yes", "local gateway"}, {"yes", "Slack, schedules, webhooks, email, Telegram, Live Mode"},
-	}},
-	{"Source available", []Verdict{
-		{"yes", "FSL-1.1-ALv2"}, {"no", ""}, {"no", ""}, {"yes", "MIT"}, {"yes", "MIT"}, {"no", "closed-source"},
-	}},
-	{"Single static binary", []Verdict{
-		{"yes", ""}, {"na", "SaaS"}, {"na", "SaaS"}, {"no", "gateway"}, {"no", "gateway"}, {"na", "SaaS"},
-	}},
-}
-
-// MatrixAsOf is the date carried in docs/comparison.md.
-const MatrixAsOf = "October 7, 2026"
-
-// Card is one work item sitting in a lane on the hero board.
+// Card is one work item sitting in a lane on the example board.
 type Card struct {
-	Ref   string
-	Repo  string
-	Title string
-	// Status is the one-line runtime state shown under the title.
+	Ref    string
+	Repo   string
+	Title  string
 	Status string
-	// Tone selects the status color: "ok", "warn", "info", or "" for none.
-	Tone string
-	// Held marks the card that is stopped at a gate — the detent itself.
-	Held bool
+	Tone   string
+	Held   bool
 }
 
-// BoardColumn is a lane on the hero board with the cards currently in it.
+// BoardColumn is a lane on the example board with the cards currently in it.
 type BoardColumn struct {
-	Lane  Lane
-	Count string
-	Cards []Card
-	// Overflow is an optional footer line, e.g. "+51 more".
+	Lane     Lane
+	Count    string
+	Cards    []Card
 	Overflow string
 }
 
-// Board is the hero visual: Detent's production delivery path with real work.
-//
-// Every issue number and title below is real, merged work from
-// digitaldrywood/detent that Detent's own agents produced. The arrangement
-// across the displayed delivery path is composed — a live board only ever
-// shows one instant. BoardCaption says so on the page.
+// Board illustrates Detent's production delivery path with real merged work
+// from digitaldrywood/detent.
 var Board = []BoardColumn{
 	{
 		Lane:  Lanes[0],
@@ -421,7 +344,7 @@ var Board = []BoardColumn{
 		Count: "1",
 		Cards: []Card{
 			{Ref: "#1585", Repo: "detent", Title: "fix(orchestrator): add token progress brake",
-				Status: "held at the gate", Tone: "warn", Held: true},
+				Status: "waiting for approval", Tone: "warn", Held: true},
 		},
 	},
 	{
@@ -429,7 +352,7 @@ var Board = []BoardColumn{
 		Count: "1",
 		Cards: []Card{
 			{Ref: "#1593", Repo: "detent", Title: "fix(board): collapse staleness warnings",
-				Status: "2 threads unresolved", Tone: "info"},
+				Status: "2 review threads open", Tone: "info"},
 		},
 	},
 	{
@@ -437,7 +360,7 @@ var Board = []BoardColumn{
 		Count: "1",
 		Cards: []Card{
 			{Ref: "#1628", Repo: "detent", Title: "docs(cli): refresh version output example",
-				Status: "rebased, CI watch", Tone: "ok"},
+				Status: "rebased, landing next", Tone: "ok"},
 		},
 	},
 	{
@@ -445,41 +368,30 @@ var Board = []BoardColumn{
 		Count: MergedPRs,
 		Cards: []Card{
 			{Ref: "#1624", Repo: "detent", Title: "test(project): relax watcher deadlock guard",
-				Status: "merged, green", Tone: "ok"},
+				Status: "landed", Tone: "ok"},
 		},
 	},
 }
 
-// MergedPRs is the number of pull requests landed on digitaldrywood/detent.
-// Derived, and checkable:
+// MergedPRs is the number of pull requests landed on digitaldrywood/detent:
 //
 //	git log --format='%s' | rg -c '\(#[0-9]+\)$'
-//
-// Squash merges put the PR reference in the commit subject, so this counts
-// landed pull requests rather than raw commits. Hand-updated; see the note on
-// Version about the same staleness problem.
-const MergedPRs = "3202"
+const MergedPRs = "3272"
 
-// BoardLabel replaces a "live" indicator. The board is a composition, and
-// saying so in the header rather than in a caption underneath is the whole
-// difference between an illustration and a false claim.
-const BoardLabel = "composed snapshot"
+const BoardLabel = "example snapshot"
 
 const (
-	DashboardLaneHeading     = "Detent's configured delivery path."
-	HowItWorksStateHeading   = "A configured path, and the catches between states."
-	HowItWorksStateDetail    = "Lanes are workflow-defined. These six are the delivery path, and a workflow can define fewer, more, or different ones. Detent's own board configures nine states in total, adding Backlog and Blocked ahead of Todo and Cancelled alongside Done."
-	OpenGraphDefaultImageAlt = "Detent social card headed Your process, at agent speed, with Rework returning from Human Review to In Progress in a workflow-defined delivery path."
+	DashboardLaneHeading     = "How Detent's own delivery lanes are configured"
+	HowItWorksStateHeading   = "A workflow-defined state machine"
+	HowItWorksStateDetail    = "Every project defines its own lanes in detent.yaml. These six are Detent's main delivery path; its full board also includes Backlog, Blocked, and Cancelled."
+	OpenGraphDefaultImageAlt = "Detent social card showing how issues move through workflow-defined lanes, gates, and serialized landing."
 )
 
-// BoardCaption is the honesty note printed under the hero board.
-const BoardCaption = "The six lanes shown come from Detent's own production configuration, not a fixed " +
-	"product state model; each workflow defines its own states. This is not a live board: the issue numbers and " +
-	"titles come from real merged work in digitaldrywood/detent, composed across the path for this " +
-	"illustration. The counts describe the illustration; " + MergedPRs +
-	" is the all-time landed pull requests on that repository."
+// BoardCaption explains that the illustrated board uses real merged items
+// arranged across lanes as an example.
+const BoardCaption = "Example layout using Detent's own production lanes and real merged items from digitaldrywood/detent (" + MergedPRs + " landed PRs to date). Every project defines its own lanes in detent.yaml."
 
-// MergeTrainStage is one step in the serialized merge train diagram.
+// MergeTrainStage is one step in the serialized landing diagram.
 type MergeTrainStage struct {
 	Label string
 	Tone  string
@@ -488,7 +400,7 @@ type MergeTrainStage struct {
 var MergeTrain = []MergeTrainStage{
 	{"accepted changes queue", ""},
 	{"Merging", "info"},
-	{"land on the base branch", "ok"},
+	{"land on base branch", "ok"},
 	{"Done", ""},
 }
 
@@ -672,11 +584,11 @@ type Plan struct {
 }
 
 var Plans = []Plan{
-	{"Free", "0", 2, "Try Detent on real work. No card, no Stripe customer.", false},
-	{"Starter", "49", 8, "A few projects running side by side.", true},
-	{"Team", "99", 20, "A team's backlog moving through review at once.", true},
-	{"Growth", "249", 50, "Fleets of runners across many projects.", true},
-	{"Scale", "", 0, "A custom allowance, set up with us.", true},
+	{"Free", "0", 2, "Try Detent on a real repo. No card required.", false},
+	{"Starter", "49", 8, "Run several issues or projects side by side.", true},
+	{"Team", "99", 20, "Keep a team's backlog moving through review in parallel.", true},
+	{"Growth", "249", 50, "Run larger runner fleets across many projects.", true},
+	{"Scale", "", 0, "100 concurrent runs or a custom allowance set up with us.", true},
 }
 
 // MaxPlanConcurrentWork is the largest self-serve allowance; the pricing page
@@ -688,11 +600,11 @@ var PlanIncludes = []string{
 	"Native execution on runners you enroll",
 	"Unlimited projects, members, repositories, and runners",
 	"Up to 10,000 open issues per organization",
-	"The web app, MCP access, and the same gates and serialized landing",
+	"Full web app (Work board, Chat, Activity, Diagnostics, Reports), MCP access, gates, and serialized landing",
 }
 
 const (
-	PricingAsOf       = "October 22, 2026"
+	PricingAsOf       = "November 16, 2026"
 	PricingCatalogDoc = "hosted-allowances.md"
 )
 

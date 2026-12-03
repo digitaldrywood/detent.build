@@ -17,7 +17,7 @@ Model-provider charges remain separate from hosting.
 | Starter | 1 | 49 | 8 |
 | Team | 2 | 99 | 20 |
 | Growth | 2 | 249 | 50 |
-| Scale | 2 | Contact us | Custom |
+| Scale | 2 | Contact us | 100, or custom by grant |
 
 The Cloud capacity catalog applies only when explicitly configured in
 `entitlements`; its base assignment is `free` version 1. `team` uses version 2
@@ -74,8 +74,8 @@ entitlements:
         registered_runners: 10
         connected_runners: 10
         concurrent_work: 5
-        api_mutations: 10000
-        ingested_events: 10000
+        api_mutations: 1000000
+        ingested_events: 1000000
         collaboration_bytes: 67108864
         history_records: 10000
     - id: comp_team
@@ -88,8 +88,8 @@ entitlements:
         registered_runners: 20
         connected_runners: 20
         concurrent_work: 10
-        api_mutations: 20000
-        ingested_events: 20000
+        api_mutations: 1000000
+        ingested_events: 1000000
         collaboration_bytes: 134217728
         history_records: 20000
 ```
@@ -100,16 +100,24 @@ explicit catalog that must validate. With the pilot catalog above configured,
 every new organization starts on `pilot_free`, and `comp_team` exists only to be
 granted as complimentary access. `comp_team` doubles the `pilot_free` allowances
 and adds `hosted_artifacts`; its artifact allowances stay zero until an operator
-configures them (see below). Both sets of numbers are provisional.
+configures them (see below).
 Within an explicit plan, omitted allowances other than `concurrent_work` are
 zero and omitted features are disabled. Negative values, unknown names and unsupported configuration bounds
 are rejected. Windows are whole multiples of 60 seconds, at most one day;
 telemetry retains at most 720 windows and 30 days. Invitation reservations last
-between one minute and seven days. These are validation bounds, not recommended
-public retention periods. Operators choose the values before hosting customers.
+between one minute and seven days. These are validation bounds, not public
+retention periods.
 
-Plan records are immutable by `(id, version)`. To change a plan, add another
-version and explicitly assign it. Configured `base` initializes a new assignment;
+Operator configuration owns plan definitions by `(id, version)`. Startup and
+runtime reload replace configured names, prices, features and allowances in the
+typed plan owner, with an audit record attributed to `configuration`.
+A startup or reload fails if it omits a configuration-owned plan still used by
+an assignment or a non-revoked, unexpired grant, including a future grant.
+Administrator-created plans and the checkout `payment_pending` version 1 plan
+may remain outside the file catalog. Remove references before removing other
+configured definitions. Rejected updates retain the current runtime.
+
+Configured `base` initializes a new assignment;
 restarting or changing the file does not overwrite an existing assignment or a
 later administrator decision. Existing plan versions remain available for audit
 and historical grants. Legacy `plan_id`, positive `storage_quota_bytes`, and
@@ -126,7 +134,7 @@ entitlement_admin_token_env: DETENT_ENTITLEMENT_ADMIN_TOKEN
 ```
 
 The environment variable must contain at least 32 bytes of independently
-generated secret material. Do not reuse the metadata reporter token. Ordinary
+generated secret material, separate from the metadata reporter token. Ordinary
 staff, support impersonation, organization owners/admins and runners cannot
 grant complimentary access. This credential changes allowances only; it gives
 no customer project access or runner execution permission. Keeping it unconfigured
@@ -181,15 +189,15 @@ idempotency rules as assignments and grants. For example:
 
 Read the new revision, then assign or grant the created version. Creating an
 existing version under a different command key conflicts; it never overwrites
-the stored definition. File plans are startup seeds: matching definitions do
-nothing, and differing existing versions warn and retain the stored version.
+the stored definition. File configuration can replace that definition at startup
+or runtime reload; matching definitions do not generate an update audit.
 
 Grant `starts_at` defaults to transaction time; optional `expires_at` uses an
 RFC3339 timestamp after the start. A `revoke` command names `grant_id` and a
 reason. `base` assigns a plan version. `subscription` assigns a plan version
 with a required future validity deadline; `end_subscription` clears that
 derived access when Stripe billing is disabled. With
-[hosted subscription billing](hosted-billing.md) configured, authoritative
+[hosted subscription billing](#subscriptions-and-ai-credits) configured, authoritative
 Stripe reconciliation owns subscription-derived access and these two commands
 are rejected. Complimentary grants remain independent of payment records.
 
@@ -231,18 +239,17 @@ administrator authority. Customer API keys do not acquire this authority.
 On Unix, SIGHUP reloads the existing `cloud.yaml` file. The full document,
 including restart-only fields, must parse and validate. The reloadable fields
 are `allocation.entitlements`, `allocation.billing.prices`,
-`allocation.allowed_emails`, and `allocation.allowed_domains`. Existing plan
-versions and Stripe price mappings remain immutable; use a new version or price
-rather than changing one already stored. The entitlement policy, including
-usage-window settings, and the active billing price list publish as one
+`allocation.allowed_emails`, and `allocation.allowed_domains`. Configured plan
+definitions replace the stored definition for the same ID and version. Stripe price mappings remain immutable; configure a new price to change
+a mapping. The entitlement policy, including usage-window settings, and the active billing price list publish as one
 immutable snapshot in each tenant after the database transaction succeeds.
 New plans, reloads, and their reasons are recorded in `hosted_plan_audit`.
 
-The entry validates every ready managed tenant, then prepares immutable plan
-records without exposing the new catalog, policy, or active prices. One atomic
-publication file selects the prepared settings for all managed tenants and
-future launches. Tenant Hubs read this shared publication through an entry-owned
-link beside their database; publication requires no tenant activation request.
+The entry validates every ready managed tenant, then prepares the runtime
+snapshot without changing active definitions. The PostgreSQL publication selects
+the prepared settings for managed tenants and future launches. Each tenant
+runtime refresh replaces its configured definitions and writes their audit
+records in one transaction before activating its in-memory snapshot.
 A rejected preparation, a lost reply after preparation commits, or a persistent
 transport outage leaves the previous publication active. Unpublished plan records
 cannot be read or assigned through the entitlement API. Preparation and reload
@@ -280,7 +287,7 @@ Resolution at the allocation transaction's clock sample is:
 | Members | Locally active memberships plus unexpired invitations, measured for operation only. No seat-based plan limit applies. |
 | Projects/repositories | Stored allocations in the dedicated tenant Hub. Their creation/binding transaction must fit the allowance. |
 | Registered/connected runners | Non-revoked runner registrations, including legacy machine identities without a runner registration; connection means a heartbeat strictly newer than the configured cutoff. New enrollments and reconnecting idle runners cannot grow the count beyond the limit. |
-| Concurrent work | Unreleased leases whose expiry is strictly after the transaction clock. No plan concurrency limit applies. Operational runner and host capacity still apply. |
+| Concurrent work | Unreleased leases whose expiry is strictly after the transaction clock. A claim beyond the plan's `concurrent_work` is refused with `plan_capacity` and the item stays in its lane. Operational runner and host capacity still apply. |
 | API mutations | Accepted allocation-changing transactions per configured UTC window. Matching native command retries do not consume another unit. Reads, billing, renew/release and completion/checkpoint events remain available. |
 | Ingested events | Newly stored collaboration events per window. Native retries and ordered duplicate event sequences do not add an event. |
 | Collaboration bytes | UTF-8 bytes of issue text/labels/assignees, comments, versions, event payload/actor records other than run telemetry (`run.*`) and scheduler decisions, artifact references, change source bundles, import snapshots and stored attachments. Idempotency receipts, attempt records, run telemetry and scheduler decisions are internal bookkeeping and do not count. This is logical retained payload, not disk billing. Database/WAL bytes are separately reported. |
@@ -349,9 +356,7 @@ traffic/operations before setting prices. The metrics are inputs for that review
 not customer model spend or a dollar estimate.
 
 Allocation/grant records, audit records and customer collaboration history are
-durable records, distinct from bounded operational telemetry. This change does
-not silently purge customer history, alter public retention promises, configure
-WorkOS, enable a production artifact service or launch paid billing.
+durable records, distinct from bounded operational telemetry.
 
 ## Compatibility and cost drivers
 
@@ -362,19 +367,67 @@ catalog is installed, they resolve with the open-issue guard and without
 project, concurrent-work, runner or repository limits. Their stored records and
 paid-price bindings stay immutable. Existing pilot organizations keep
 complimentary execution access and are labeled as legacy access.
-Changing catalogs does not purchase, cancel, or change a subscription. Never
-repoint the existing $49 test price: retain its exact versioned-plan mapping.
+Changing catalogs does not purchase, cancel, or change a subscription. Existing
+Stripe price-to-plan mappings are immutable.
 Existing custom catalogs must include their historical referenced versions when
 adopting new versions. Base changes and scoped grants use the audited entitlement
 administrator; Stripe reconciliation continues to own subscription access.
 
 The existing owner billing usage export (`/api/cloud/billing`) adds `cost_drivers`:
-active/unarchived and archived native issue counts, separate database and WAL
-bytes, current-window request count and request/response bytes, reported artifact
-retained/reserved bytes, reported relay bytes, and separately attributable Hub
-coordinator AI tokens, turns, and estimated USD cost for the displayed period.
-Unmeasured storage/relay inputs, absent request samples, and incompletely priced
-AI cost are JSON `null`, meaning unknown. A missing WAL file is measured as zero.
+active/unarchived and archived native issue counts, current-window request count and request/response bytes, reported artifact retained/reserved bytes, reported relay bytes, and separately attributable Hub coordinator AI tokens, turns, and estimated USD cost for the displayed period. PostgreSQL reports database and WAL bytes as JSON `null` and lists both fields in `unavailable_usage`. Unmeasured storage or relay inputs, absent request samples, and incompletely priced AI cost are also `null`.
 Request bytes are known only when every sampled request declared its body length.
 Metrics contain counts and estimates, never customer content or credentials.
-These inputs support operator review; #2308 owns operating-cost measurements.
+These inputs support operator review.
+
+## Subscriptions and AI credits
+
+Hosted billing applies only to the operator's hosted service at `https://cloud.detent.build`; it pays for Detent's hosting, while model-provider accounts, keys and charges stay customer owned. Self-hosted Hubs need no subscription, card or Stripe connection, and choosing an authentication provider never enables billing. Free organizations need neither a card nor a Stripe customer.
+
+The organization billing page shows the effective plan, subscription status, complimentary access, last reconciliation and recent subscription audit entries. Only an organization owner, outside support impersonation, can start Checkout for a plan or open the Stripe customer portal for payment details, invoices, plan changes and cancellation; admins, members, viewers, staff and API or runner tokens cannot. Submitted customer or organization IDs never select the billing account. Returning from Checkout does not change access: the Hub grants a paid plan only after it reconciles the subscription and a paid current invoice with Stripe. Owner-only `GET /api/cloud/billing/subscription` exports the subscription state, entitlement, reconciliation time and recent audit; card numbers, payment methods and webhook payloads are not stored.
+
+Dispatch reads only local entitlements and makes no Stripe request:
+
+| Subscription state | Access |
+| --- | --- |
+| No subscription | Base plan; no payment record required. |
+| Initial incomplete payment | No paid access until Stripe confirms a paid invoice and active subscription. |
+| Active with a paid current invoice | The plan through its period end, plus the configured renewal-verification grace. |
+| Renewal payment failure or unpaid current invoice | The previously paid plan through its original paid-through deadline plus grace; retries do not restart grace. |
+| Grace expired, unpaid, paused or unsupported | Base plan; new allocations must fit the remaining allowances. |
+| Verified Stripe trial | The trial plan through the trial end, with no payment grace. |
+| Scheduled cancellation | Access ends at Stripe's cancellation time or period end, without grace. |
+| Immediate cancellation or downgrade | The new plan at the next authoritative reconciliation. |
+| Full refund of the current invoice, or an unresolved or lost dispute | Subscription-derived access is suspended; partial refunds keep it. |
+
+Complimentary grants keep their own scope, reason, expiry and revocation and continue to apply after cancellation, refund, dispute or payment failure. Access reductions block new excess allocations only: running leases still renew and release, work can checkpoint and complete, and reading, export and billing administration stay available. No customer data is deleted.
+
+AI credits are optional prepaid USD balances for Luna chat and other hosted AI usage; no sponsored allowance is included. Owners buy credit packs in billing settings, and verified Stripe events, not the Checkout return, add the credits. Each priced hosted AI turn debits raw provider cost multiplied by the configured `credit_cost_multiplier` (default `1.5`), rounded up to the next microdollar; a $0.10 turn debits $0.15. Usage reports keep the raw provider cost. Purchased credits do not expire. When credits run out, new chat turns stop; in-flight usage is still recorded, including any overrun. Owners can enable auto-fund with a pack and a USD threshold smaller than that pack; it charges the saved payment method only below the threshold, and a decline or authentication failure disables it. Free organizations can use a positive purchased balance.
+
+## Monthly budgets
+
+Monthly budgets cap detected USD spend per organization and per project. Both apply independently: organization exhaustion cannot be overridden by project headroom, and disabling a project policy leaves an enabled organization policy in force. Budgets filter eligibility before capacity acquisition and never change runner grants or issue lanes; `Backlog` work is never promoted by a budget.
+
+`GET` and `PUT` `/api/v2/organizations/{organization}/monthly-budget` and `/api/v2/organizations/{organization}/projects/{project}/monthly-budget` read and update the policies. Organization settings require organization administration; project writes require operator or administrator authority on that project, and project workers can read but not change them. `PUT` takes `idempotency_key`, the current `expected_revision` as a decimal string, and `policy`:
+
+```json
+{
+  "idempotency_key": "set-monthly-caps-1",
+  "expected_revision": "0",
+  "policy": {
+    "enabled": true,
+    "mode": "drain_issue",
+    "luna_api_micros": 20000000,
+    "runner_api_micros": 100000000,
+    "sprite_infrastructure_micros": 50000000,
+    "total_micros": 150000000
+  }
+}
+```
+
+Amounts are integer USD millionths; this example sets $20 Luna, $100 runner API and $50 Sprite caps with a $150 total. An omitted cap is unconstrained; an explicit zero closes that bucket. `enabled: false` disables every cap in the policy. `mode` is `drain_issue` (default) or `hard_stop`. Each saved policy version keeps its actor and timestamp.
+
+Spend uses the shared monthly ledger in UTC calendar months, including recorded estimates and late corrections applied to the month of their source interval. The total cap sums the Luna, runner API and Sprite subtotals once. Runner API exposure follows the project's billing mode; local subscription-agent activity has no runner API exposure, and Sprite execution adds infrastructure exposure in either mode. The monthly usage API and the `monthly_usage_costs` MCP tool report unknown costs, unreported and active attempts, estimates and coverage gaps; a known subtotal below a cap is not proof of remaining billing headroom.
+
+With `drain_issue`, exhaustion closes new affected admissions, while already admitted issues continue through validation, review, rework and `Merging`. Sprite exhaustion closes new provisioning and wake work. With `hard_stop`, affected claims and run starts are refused and current leases fail renewal, so the worker cancels its attempt and keeps its issue, evidence and checkpoints; affected Luna turns are cancelled with their messages saved for retry. Recovery is automatic when the month rolls over, a cap is raised or disabled, or a correction lowers the detected subtotal.
+
+These are detected-spend admission controls, not exact provider dollar ceilings. Runner costs usually arrive when attempts finish, infrastructure measurements may be delayed, and both modes have detection and cancellation lag, so parallel work and retries can overrun a cap by an unbounded amount.

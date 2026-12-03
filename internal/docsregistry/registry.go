@@ -85,8 +85,10 @@ var Current = Registry{
 		{"detent.build guides", "Project contracts", "project-contracts.md", "/docs/site/project-contracts", OriginSite},
 		{"detent.build guides", "The working-checkout merge-gate trap", "working-checkout-merge-gate.md", "/docs/site/working-checkout-merge-gate", OriginSite},
 		{"Reference and contribute", "CLI reference", "cli.md", "/docs/cli", OriginUpstream},
+		{"Reference and contribute", "Antigravity backend", "antigravity.md", "/docs/antigravity", OriginUpstream},
 		{"Reference and contribute", "Local models", "local-models-ollama.md", "/docs/local-models", OriginUpstream},
 		{"Reference and contribute", "Pi agent", "pi-agent.md", "/docs/pi-agent", OriginUpstream},
+		{"Reference and contribute", "Multi-tenancy architecture", "architecture/multi-tenancy.md", "/docs/multi-tenancy", OriginUpstream},
 	},
 	Aliases: []Alias{
 		{"/docs/getting-started", "/docs/cloud-onboarding"},
@@ -257,6 +259,68 @@ var Current = Registry{
 		deletedIn170("validation/test-suite-audit/near-duplicates.tsv"),
 		deletedIn170("workflow-layout-migration.md"),
 		deletedIn170("workspace-retention.md"),
+		// v0.164.2 -> v0.194.0: publish new backend/architecture docs, classify examples, and record upstream deletions.
+		publishedIn194("antigravity.md", "/docs/antigravity"),
+		publishedIn194("architecture/multi-tenancy.md", "/docs/multi-tenancy"),
+		unpublishedAdditionIn194("examples/cloud/detent-cloud.service.d/socket.conf"),
+		unpublishedAdditionIn194("examples/cloud/detent-cloud.socket"),
+		unpublishedAdditionIn194("examples/cloud/socket-activation.md"),
+		unpublishedAdditionIn194("examples/hub/detent-hub.service.d/socket.conf"),
+		unpublishedAdditionIn194("examples/hub/detent-hub.socket"),
+		deletedIn194("artifact-access-contract.md"),
+		deletedIn194("artifacts-deployment.md"),
+		deletedIn194("branching.md"),
+		deletedIn194("brand/detent-mark-mono.svg"),
+		deletedIn194("brand/detent-mark.svg"),
+		deletedIn194("cloud-attachments.md"),
+		deletedIn194("cloud-domain-migration.md"),
+		deletedIn194("cloud-hub-rfc.md"),
+		deletedIn194("cloud-pilot-evidence.md"),
+		deletedIn194("cloud-workflow-migration.md"),
+		deletedIn194("comparison.md"),
+		deletedIn194("conversation/configuration-map.md"),
+		deletedIn194("conversation/decisions.md"),
+		deletedIn194("conversation/design-inventory.md"),
+		deletedIn194("conversation/operations.md"),
+		deletedIn194("deployment-mcp-fixtures.md"),
+		deletedIn194("design-system/color-review.md"),
+		deletedIn194("design-system/workpad.md"),
+		deletedIn194("development.md"),
+		deletedIn194("examples/detent-cloud-migration-workflow.json"),
+		deletedIn194("github-profiles.md"),
+		deletedIn194("hosted-billing.md"),
+		deletedIn194("hosted-identity.md"),
+		deletedIn194("instruction-activity-audit.md"),
+		deletedIn194("instruction-cost.md"),
+		deletedIn194("local-board-migration.md"),
+		deletedIn194("monthly-budgets.md"),
+		deletedIn194("native-implementation-review-rollout.md"),
+		deletedIn194("native-issue-archive.md"),
+		deletedIn194("redesign-contrast.md"),
+		deletedIn194("release.md"),
+		deletedIn194("scheduled-cloud-diagnostics.md"),
+		deletedIn194("sprite-usage.md"),
+		deletedIn194("sprites-cloud-runners-spike.md"),
+		deletedIn194("structured-workpad-signaling-migration.md"),
+		deletedIn194("superpowers/specs/2026-09-11-merge-lane-operator-invariants-design.md"),
+		deletedIn194("templates/WORKFLOW.issue_field.md"),
+		deletedIn194("templates/WORKFLOW.label.md"),
+		deletedIn194("templates/WORKFLOW.project_v2.md"),
+		deletedIn194("templates/blocked-handoff.md"),
+		deletedIn194("templates/detent-orchestration-workflow.patch"),
+		deletedIn194("templates/detent.issue_field.yaml"),
+		deletedIn194("templates/detent.label.yaml"),
+		deletedIn194("templates/detent.project_v2.yaml"),
+		deletedIn194("templates/onboarding-legacy-paragraphs.md"),
+		deletedIn194("templates/templates.go"),
+		deletedIn194("test-suite-audit.md"),
+		deletedIn194("thread-resume-spike.md"),
+		deletedIn194("validation/test-suite-audit/codex-review-keep.tsv"),
+		deletedIn194("validation/test-suite-audit/codex-verify-25.tsv"),
+		deletedIn194("validation/test-suite-audit/deleted.tsv"),
+		deletedIn194("validation/test-suite-audit/near-duplicates.tsv"),
+		deletedIn194("workflow-layout-migration.md"),
+		deletedIn194("workspace-retention.md"),
 	},
 }
 
@@ -264,6 +328,7 @@ const (
 	release057 = "1543929187369eca2703abd2a655cf86e9e5d83e"
 	release164 = "13d15fec6a142058dd74d1275256bfa261442958"
 	release170 = "57bd43c9b797ff2c012c1fa327b947137935008f"
+	release194 = "d9f7c73fda0903517ac64de1715ea39054377e36"
 )
 
 func published(currentPath, publicPath string) InventoryDecision {
@@ -284,4 +349,16 @@ func unpublishedDeletion(previousPath string) InventoryDecision {
 
 func deletedIn170(previousPath string) InventoryDecision {
 	return InventoryDecision{FromCommit: release164, ToCommit: release170, Kind: ChangeDeleted, PreviousPath: previousPath, Resolution: ResolutionUnpublished}
+}
+
+func publishedIn194(currentPath, publicPath string) InventoryDecision {
+	return InventoryDecision{FromCommit: release164, ToCommit: release194, Kind: ChangeAdded, CurrentPath: currentPath, Resolution: ResolutionPublished, PublicPath: publicPath}
+}
+
+func unpublishedAdditionIn194(currentPath string) InventoryDecision {
+	return InventoryDecision{FromCommit: release164, ToCommit: release194, Kind: ChangeAdded, CurrentPath: currentPath, Resolution: ResolutionUnpublished}
+}
+
+func deletedIn194(previousPath string) InventoryDecision {
+	return InventoryDecision{FromCommit: release164, ToCommit: release194, Kind: ChangeDeleted, PreviousPath: previousPath, Resolution: ResolutionUnpublished}
 }

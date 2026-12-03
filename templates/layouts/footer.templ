@@ -14,9 +14,7 @@ templ Footer() {
 					@components.Wordmark("text-[13px]")
 				</div>
 				<p class="mt-3 text-xs leading-relaxed text-dim">
-					Start free on Detent Cloud, or run the Hub yourself at no cost. Agents run on your machines,
-					under your own Codex or Claude Code sign-in. The intelligence is your config; Detent is the
-					runtime that holds it to the gates.
+					Start free on Detent Cloud, or self-host the Hub at no cost. Agents run on machines you control using your own Claude Code, Codex, Antigravity, OpenCode, Pi, or Ollama setup.
 				</p>
 			</div>
 			<div class="grid grid-cols-2 gap-x-12 gap-y-8 text-sm sm:grid-cols-4">
@@ -44,11 +42,10 @@ templ Footer() {
 					{"Issues", content.IssuesURL},
 					{"Contributing", content.ContributingURL},
 				})
-				@footerColumn("Proof", []footerLink{
+				@footerColumn("Reference", []footerLink{
 					{"Detent's own detent.yaml", content.DetentConfigURL},
-					{"CI status", content.CIURL},
+					{"Detent's WORKFLOW.md", content.DetentWorkflowURL},
 					{"License (FSL-1.1-ALv2)", content.LicenseURL},
-					{"Comparison", content.Doc("comparison.md")},
 				})
 			</div>
 		</div>

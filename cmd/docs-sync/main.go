@@ -21,9 +21,9 @@ import (
 const (
 	sourceRepository = "https://github.com/digitaldrywood/detent"
 	sourceRemote     = sourceRepository + ".git"
-	releaseTag       = "v0.164.2"
-	tagObjectSHA     = "ee30f13ec312d004c5ca11494b4d769e6585c291"
-	commitSHA        = "13d15fec6a142058dd74d1275256bfa261442958"
+	releaseTag       = "v0.194.0"
+	tagObjectSHA     = "e86d08004ed12af29fff2c0a367d731bed4ebe0f"
+	commitSHA        = "d9f7c73fda0903517ac64de1715ea39054377e36"
 	docsPrefix       = "docs/"
 	docsToolchain    = "go1.26.6"
 )

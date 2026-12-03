@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"detent.build/components/copybutton"
 	"detent.build/internal/content"
 	"detent.build/internal/meta"
 	"detent.build/templates/layouts"
@@ -11,32 +12,29 @@ import (
 templ Install(target content.InstallTarget) {
 	@layouts.Base(installMeta(target)) {
 		@partials.PageHeader(
-			"Self-host",
-			"One binary. It is the runner, and it can be the Hub.",
-			"Every setup installs Detent on the machines that do the work. Enroll them against Detent Cloud, or run your own Hub on one host for free.",
+			"Install & self-host",
+			"One binary for runners and self-hosted Hubs.",
+			"Install Detent on any machine you want to enroll as a runner against Detent Cloud, or run the same binary as a self-hosted Hub backed by PostgreSQL for free.",
 		)
-		@components.FirstSection("01", "Install", "Pick your platform.", "macOS, Linux, and Windows, as one CGO-free binary.") {
+		@components.FirstSection("01", "Install", "Choose your platform.", "Available as a single static binary for macOS, Linux, and Windows.") {
 			<div class="grid gap-4 lg:grid-cols-[1fr_380px]">
 				@partials.InstallTabs(target)
 				@components.Card("h-fit p-5") {
-					<div class="font-mono text-2xs uppercase tracking-[0.06em] text-dim">Also available</div>
+					<div class="font-mono text-2xs uppercase tracking-[0.06em] text-dim">Release verification</div>
 					<ul class="mt-3 flex flex-col gap-2 font-mono text-xs text-sec">
-						<li>go install</li>
 						<li>Homebrew (macOS and Linux)</li>
-						<li>Winget and Scoop</li>
-						<li>.deb and .rpm</li>
-						<li>or copy a single file</li>
+						<li>Winget and Scoop (Windows)</li>
+						<li>.deb and .rpm packages</li>
+						<li>Release archives &amp; source tarballs</li>
 					</ul>
 					<p class="mt-4 text-xs leading-relaxed text-dim">
-						Release self-updates verify SHA-256 checksums fetched from GitHub releases. Update
-						integrity currently rests on GitHub TLS plus the published checksum file; release
-						signing with a pinned minisign key is still open work, and the repository says so.
+						Every release publishes SHA-256 checksums, a minisign signature (<span class="font-mono">.minisig</span>), and a keyless cosign bundle (<span class="font-mono">.sigstore.json</span>). <span class="font-mono">detent update</span> verifies the minisign signature with its pinned key before replacing the binary.
 					</p>
 				}
 			</div>
 		}
-		@components.Section("02", "Requirements", "What has to be on the host.",
-			"A runner dispatches agents from the machine it runs on, so the agent CLI and its login live there too.") {
+		@components.Section("02", "Requirements", "What needs to be on the machine.",
+			"Runners execute agents locally, so your agent CLI login and project build tools live on the runner machine.") {
 			<div class="overflow-hidden rounded-card border border-line">
 				for _, req := range content.Requirements {
 					<div class="flex flex-col gap-3 border-b border-line bg-surface p-5 last:border-b-0 md:flex-row md:items-start md:justify-between">
@@ -58,40 +56,39 @@ templ Install(target content.InstallTarget) {
 				}
 			</div>
 		}
-		@components.Section("03", "First run", "Enroll a runner, or start your own Hub.", "") {
+		@components.Section("03", "First run", "Enroll a runner, or start a self-hosted Hub.", "") {
 			<div class="grid gap-4 lg:grid-cols-2">
-				@components.Terminal("enroll a runner") {
-					<span class="text-dim">{ "# Settings › Providers & runners › Enroll a runner shows this command\n" }</span>
-					<span class="text-dim">{ "$ " }</span>{ "detent hub runner register \\\n" }
-					{ "    --url https://cloud.detent.build/organizations/ORGANIZATION_ID \\\n" }
-					{ "    --token TOKEN --name \"Build host\" --service\n\n" }
+				@components.Terminal("connect to Detent Cloud") {
+					<span class="text-dim">{ "# Run inside your Git repo — no tokens to copy-paste\n" }</span>
+					<span class="text-dim">{ "$ " }</span>{ "detent connect\n" }
+					<span class="text-dim">{ "  detects local CLIs, signs in via browser, installs the runner service, and links your repo\n\n" }</span>
+					<span class="text-dim">{ "# For headless servers, use --no-browser or detent hub runner register\n" }</span>
 					<span class="text-dim">{ "$ " }</span>{ "detent doctor\n" }
 					<span class="text-dim">{ "  read-only checks of config resolution and project tokens" }</span>
 				}
-				@components.Terminal("run your own Hub") {
+				@components.Terminal("self-host the Hub (PostgreSQL)") {
+					<span class="text-dim">{ "# Run PostgreSQL migrations and start the Hub behind a TLS proxy\n" }</span>
+					<span class="text-dim">{ "$ " }</span>{ "detent hub migrate-postgres\n" }
 					<span class="text-dim">{ "$ " }</span>{ "DETENT_HUB_ADMIN_TOKEN=... detent hub serve \\\n" }
-					{ "    --database /var/lib/detent-hub/hub.db \\\n" }
 					{ "    --listen 127.0.0.1:7777 --github-disabled\n\n" }
-					<span class="text-dim">{ "  put a TLS proxy in front, create the organization and\n  project, then enroll runners with your Hub's URL" }</span>
+					<span class="text-dim">{ "  see Self-hosted Hub operations for PostgreSQL roles, systemd/launchd, and Caddy" }</span>
 				}
 			</div>
-			<div class="mt-4 rounded-card border border-line bg-page p-6">
-				<h3 class="text-sm font-semibold text-text">Then let an agent set it up</h3>
-				<p class="mt-2 max-w-[760px] text-sm leading-relaxed text-sec">
-					Detent is meant to be set up by an agent. The README carries a prompt to paste into Codex or
-					Claude Code from inside the repository you want Detent to work on. It asks whether you use
-					Detent Cloud or a self-hosted Hub, inspects the repository, drafts
-					<span class="font-mono text-xs">detent.yaml</span> and
-					<span class="font-mono text-xs">WORKFLOW.md</span> as drafts you approve, and asks before every
-					change to the Hub, the repository, or the runner.
-				</p>
-				<div class="mt-4 flex flex-wrap gap-3">
-					<a
-						href={ templ.SafeURL(content.RepoURL + "#start-with-ai") }
-						class="rounded-card border border-line px-4 py-2 font-mono text-xs text-sec transition-colors hover:border-accent hover:text-accent"
-					>
-						Start with AI &#8599;
-					</a>
+			<div class="mt-4 overflow-hidden rounded-card border border-line bg-page">
+				<div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+					<div>
+						<h3 class="text-sm font-semibold text-text">Let your coding agent finish the setup</h3>
+						<p class="mt-0.5 text-xs text-dim">
+							Paste this prompt into Claude Code, Codex, Antigravity, or OpenCode inside your repo to connect this machine and draft <span class="font-mono">detent.yaml</span> and <span class="font-mono">WORKFLOW.md</span> { "for" } your review.
+						</p>
+					</div>
+					@copybutton.CopyButton(copybutton.Props{
+						TargetID: "install-ai-prompt",
+						Class:    "size-7 shrink-0 text-dim hover:text-accent",
+					})
+				</div>
+				<pre class="max-h-[280px] overflow-auto px-5 py-4 font-mono text-xs leading-relaxed text-sec"><code id="install-ai-prompt">{ content.StartWithAIPrompt }</code></pre>
+				<div class="flex flex-wrap gap-3 border-t border-line px-5 py-3">
 					<a
 						href={ templ.SafeURL(content.Doc("cloud-onboarding.md")) }
 						class="rounded-card border border-line px-4 py-2 font-mono text-xs text-sec transition-colors hover:border-accent hover:text-accent"
@@ -107,12 +104,12 @@ templ Install(target content.InstallTarget) {
 				</div>
 			</div>
 		}
-		@components.Section("04", "Updating", "Whatever installed it should update it.", "") {
+		@components.Section("04", "Updating", "Keep your binary up to date.", "") {
 			<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-				@updateCard("Release installer", "detent update", "Use --yes for automation. On a runner, detent update --yes drains running work before it restarts.")
+				@updateCard("Release installer", "detent update", "Add --yes for automation. On a runner, detent update --yes drains active work before restarting.")
 				@updateCard("Homebrew", "brew upgrade digitaldrywood/tap/detent", "")
 				@updateCard("Winget and Scoop", "winget upgrade --id DigitalDrywood.Detent", "Or scoop update detent.")
-				@updateCard("Go install", "detent update --from-release", "Switches a go-installed binary to the checksum-verified release asset and pins future updates to release-binary management.")
+				@updateCard("Release archive", "detent update --from-release", "Switches a source-built binary to the signed release asset.")
 			</div>
 		}
 		@partials.NextSteps("install")
@@ -121,8 +118,8 @@ templ Install(target content.InstallTarget) {
 
 func installMeta(target content.InstallTarget) meta.PageMeta {
 	return meta.New(
-		"Self-host: "+target.Label,
-		"Install Detent on macOS, Linux, or Windows to enroll a runner against Detent Cloud or run your own Hub: Homebrew, the checksum-verified shell and PowerShell installers, Winget, Scoop, .deb, .rpm, or go install.",
+		"Install & self-host: "+target.Label,
+		"Install Detent on macOS, Linux, or Windows to enroll a runner against Detent Cloud or run a self-hosted PostgreSQL-backed Hub.",
 	).WithNav("install").WithPath("/install")
 }
 

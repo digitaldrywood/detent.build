@@ -22,9 +22,9 @@ import (
 const (
 	SourceRepository = "https://github.com/digitaldrywood/detent"
 	SiteRepository   = "https://github.com/digitaldrywood/detent.build"
-	ReleaseTag       = "v0.164.2"
-	TagObjectSHA     = "ee30f13ec312d004c5ca11494b4d769e6585c291"
-	CommitSHA        = "13d15fec6a142058dd74d1275256bfa261442958"
+	ReleaseTag       = "v0.194.0"
+	TagObjectSHA     = "e86d08004ed12af29fff2c0a367d731bed4ebe0f"
+	CommitSHA        = "d9f7c73fda0903517ac64de1715ea39054377e36"
 )
 
 //go:embed vendor site manifest.json

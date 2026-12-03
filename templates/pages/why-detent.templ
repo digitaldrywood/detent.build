@@ -12,103 +12,69 @@ templ WhyDetent() {
 	@layouts.Base(whyDetentMeta()) {
 		@partials.PageHeader(
 			"Why Detent",
-			"Run your own process across many agents at once.",
-			"This page covers the argument, the two default choices that define Detent's footprint, and the comparison matrix, including the rows where Detent loses.",
+			"Run many agents at once without babysitting them.",
+			"Interactive coding chats break down once you have five tasks going at the same time. Detent turns your workflow into checked-in rules, runs agents on your own machines, and lands verified changes one at a time.",
 		)
 		@partials.Inversion("01", true)
-		@components.Section("02", "Who this is for", "And who should close the tab.", "") {
+		@definiteStatesSection("02")
+		@components.Section("03", "Who uses Detent", "Built for people who already have a standard for shipping.", "") {
 			<div class="grid gap-4 lg:grid-cols-3">
-				@audienceCard("The person who runs delivery",
-					"An engineering lead, a producer, an operations owner. You already have review standards, approval rules, and an order things happen in. Your bottleneck is throughput on well-specified work without lowering the bar.",
-					"You want the state machine, the gate model, serialized landing, and the isolation story. You will read a detent.yaml before you read a testimonial. There is no testimonial on this site.")
-				@audienceCard("The solo builder with five projects",
-					"One person, several repositories or pipelines, a queue of work that is clear but unwritten. You want parallelism without babysitting five chat sessions.",
-					"Start on the Free plan with no card, enroll the laptop you already have, and bill agent work against the Codex or Claude Code subscription you already pay for.")
-				@audienceCard("The platform team",
-					"Evaluating agent work for an organization. Your questions are governance questions.",
-					"Agents on machines you control, monthly budgets and capacity limits, runner routing per project, review decisions on the Hub, and a self-hosted Hub when the work cannot leave your network.")
+				@audienceCard("Tech leads & engineering managers",
+					"You already know what a good change looks like—tests, linters, migrations, and review rules. You want more throughput on well-defined work without lowering the bar.",
+					"Put those checks into detent.yaml and WORKFLOW.md once, and every agent run goes through them automatically.")
+				@audienceCard("Solo builders juggling multiple repos",
+					"You have a clear backlog across a few projects and don't want to spend your day watching five terminal tabs.",
+					"Start on the Free plan with no credit card, enroll your laptop, and use the Codex, Claude Code, or Antigravity subscription you already pay for.")
+				@audienceCard("Platform & security teams",
+					"You need agent automation with real guardrails: budget caps, runner routing, review history, and code that stays on machines you control.",
+					"Runners keep checkouts and credentials on your hosts, and you can self-host the entire Hub on your own PostgreSQL server whenever work can't leave your network.")
 			</div>
 			<div class="mt-4 rounded-card border border-line bg-page p-6">
-				<div class="font-mono text-xs text-dim">Not for</div>
+				<div class="font-mono text-xs text-dim">When another tool is a better fit</div>
 				<p class="mt-3 max-w-[760px] text-sm leading-relaxed text-sec">
-					People who want an autonomous assistant to talk to. People looking for a copilot inside an
-					editor. People who want a vendor to run the agents on its own machines. Detent is none of
-					those, and it is better for everyone if that is clear here rather than three pages into the
-					docs.
+					When you want an inline editor autocomplete or a conversational assistant to brainstorm interactively, use your IDE or chat CLI directly. Detent is for the work you can write down as an issue and hand off to a repeatable process.
 				</p>
 			</div>
 		}
-		@components.Section("03", "The defaults", "Two choices define the footprint. Both are deliberate.", "") {
+		@components.Section("04", "Architecture", "Two design choices that keep your code and costs under your control.", "") {
 			<div class="grid gap-4 lg:grid-cols-2">
 				@components.Card("p-6") {
-					<h3 class="text-base font-semibold text-text">The Hub coordinates. Your machines do the work.</h3>
+					<h3 class="text-base font-semibold text-text">The Hub coordinates; your machines execute.</h3>
 					<p class="mt-3 text-sm leading-relaxed text-sec">
-						The Hub holds the board, the issues, the conversation history, the review decisions, and
-						the policy each project runs under. Runners are machines you enroll, and they keep your
-						checkout, your agent sign-ins, and your toolchain.
+						The Hub stores the board, issues, chat threads, Change Requests, and project policy. Enrolled runners keep your repository checkout, build tools, and agent sign-ins.
 					</p>
 					<p class="mt-3 text-sm leading-relaxed text-sec">
-						Nothing that touches your code runs on the Hub. That is why Detent Cloud can be the
-						default without holding your checkout or your credentials, and why the same Hub can run
-						on your own host when it must.
+						Because no agent executes on the Hub, you can use Detent Cloud without handing over your repo checkout or model keys—or self-host the exact same Hub binary on your own infrastructure.
 					</p>
 				}
 				@components.Card("p-6") {
-					<h3 class="text-base font-semibold text-text">Your subscriptions pay for the model.</h3>
+					<h3 class="text-base font-semibold text-text">Bring your own agent logins and subscriptions.</h3>
 					<p class="mt-3 text-sm leading-relaxed text-sec">
-						Runners drive agents through their own CLIs, Codex through
-						<span class="font-mono text-xs">codex app-server</span>, Claude Code through the
-						<span class="font-mono text-xs">claude</span> CLI, using the sign-in already on the
-						machine. Detent stores no model credentials.
+						Runners invoke agents through their native CLIs—Claude Code via
+						<span class="font-mono text-xs">claude</span>, Codex via
+						<span class="font-mono text-xs">codex app-server</span>, Antigravity via
+						<span class="font-mono text-xs">agy</span>, OpenCode, plus Pi and local models through Ollama—using the login already on that machine. Detent never stores your model credentials.
 					</p>
 					<p class="mt-3 text-sm leading-relaxed text-sec">
-						Model and reasoning effort are set per organization and project in the Hub. Pi and local
-						models through Ollama are supported too. A Detent Cloud plan pays for hosting and
-						concurrent work, never for tokens.
+						You pick the model and reasoning effort per organization and project in the Hub. Detent Cloud charges for hosting and concurrent slots, never a markup on your tokens.
 					</p>
 				}
 			</div>
 		}
-		@components.Section("04", "Comparison", "Including the rows Detent loses.",
-			"This matrix is copied from docs/comparison.md in the repository. Where a competitor is better, the table says so.") {
-			@components.Matrix(content.Matrix, content.Competitors)
-			<p class="mt-4 font-mono text-2xs text-dim">
-				&#10003; yes &#183; &#9680; partial &#183; &#10007; no &#183; &#8212; not applicable.
-				Last verified { content.MatrixAsOf }; check vendor pricing and models before relying on them.
-			</p>
-			<div class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-				for _, c := range content.Competitors {
-					@components.Card("p-5") {
-						<a
-							href={ templ.SafeURL(c.URL) }
-							class="inline-flex min-h-6 items-center font-mono text-xs text-accent hover:underline"
-						>
-							{ c.Name } &#8599;
-						</a>
-						<p class="mt-2 text-sm leading-relaxed text-sec">{ c.What }</p>
-					}
-				}
-			</div>
-			<p class="mt-6 max-w-[860px] text-sm leading-relaxed text-dim">
-				Copilot and Cursor have closed much of the &#8220;runs near my code&#8221; gap and win
-				zero-install inside their own platforms. They do not give you a board-native release runtime
-				under your control. Hermes, OpenClaw, and Hyperagent reach more channels than Detent does.
-			</p>
-		}
-		@components.Section("05", "Objections", "The questions people actually ask.", "") {
+		@components.Section("05", "Common questions", "Practical answers before you try it.", "") {
 			<div class="grid gap-4 md:grid-cols-2">
-				@objection("Will it ship garbage?",
-					"Not without passing the gates you wrote: your gate command on the finished change, an automated validator, a security audit, or a person in Human Review. Then the runner that holds the project lands one change at a time, and a change that cannot land goes to Blocked with its reason.")
-				@objection("What if the agent goes off the rails?",
-					"It works on its own branch in its own worktree, and it cannot land anything; only the runner lands, after your gates clear. Moving the issue out of an active lane revokes the worker and stops its process. A worktree is collision isolation, not an OS sandbox, so the guarantee covers what lands. It does not limit what the process can touch.")
-				@objection("Is it only for code?",
-					"No. Lanes, roles, and the gate command are yours. A video pipeline or an approval workflow is a board with different lanes and a different definition of done.")
-				@objection("Does my code go to Detent Cloud?",
-					"Your checkout stays on your runners, and nothing that touches your code runs on the Hub. Change Requests do carry their diff to the Hub so people can review them, along with issues, comments, and run history. If that is too much, self-host the Hub for free.")
-				@objection("Is this a toy?",
-					"Judge it the way you would judge any repository: version history, a CI badge, a release channel, installer smoke tests on Ubuntu and Windows against real release assets, and the fact that it builds itself on Detent Cloud.")
-				@objection("What is the catch?",
-					"You bring the model cost, and you write the contracts. Detent will not invent your acceptance criteria, and it is not trying to. A vague issue produces vague work faster than before.")
+				@objection("Will an agent merge broken code?",
+					"No. Every change has to clear the gates you configured—your check command, an optional automated validator, a security audit, or a person in Human Review. Then the runner lands changes one at a time, and anything that can't land cleanly returns to Rework with the failure output.")
+				@objection("What if an agent goes off track?",
+					"Each issue runs in its own Git worktree on its own branch, and the agent cannot land directly to your base branch. Moving an issue out of an active lane revokes the runner lease and stops the process group. Keep in mind that a worktree isolates Git state, not the OS, so choose runner machines with appropriate host access.")
+				@objection("Does it only work for software?",
+					"No. Lanes, roles, and gate commands are configured per project in detent.yaml. Any repeatable workflow with clear inputs and a checkable output—like video production or document approvals—can use the same board.")
+				@objection("Does my code get uploaded to Detent Cloud?",
+					"Your checkout and build environment stay on your runners. Change Requests send their diffs to the Hub so you can review them alongside issues, comments, and run history. When even diffs need to stay inside your network, self-host the Hub for free.")
+				@objection("How long does it take to try on one repo?",
+					"Usually a few minutes. Install the CLI and run detent connect from your repository—it detects your local coding CLIs, signs in via your browser, installs the background runner, and offers to link your repo. Then drop one small issue in Todo.")
+				@objection("What's the catch?",
+					"You pay your own model provider costs, and good results still depend on writing clear issues and real checks. Detent enforces your process reliably, but it won't guess missing acceptance criteria.")
 			</div>
 		}
 		@partials.NextSteps("why-detent")
@@ -118,8 +84,41 @@ templ WhyDetent() {
 func whyDetentMeta() meta.PageMeta {
 	return meta.New(
 		"Why Detent",
-		"The contract-first interaction model versus autonomy-first agents, why the Hub coordinates while your machines do the work, and the full comparison matrix against Copilot, Cursor, Hermes, OpenClaw, and Hyperagent.",
+		"Why running coding agents through a board and checked-in workflow beats babysitting chat windows, how the Hub and runners split responsibility, and answers to common questions.",
 	).WithNav("why-detent").WithPath("/why-detent")
+}
+
+templ definiteStatesSection(num string) {
+	@components.Section(num, "The name", content.DefiniteStatesHeading, content.DefiniteStatesDefinition) {
+		<div class="grid gap-4 lg:grid-cols-3">
+			@definiteStateCard(content.DefiniteStatesWhereQuestion, content.DefiniteStatesWhereAutonomy, content.DefiniteStatesWhereDetent)
+			@definiteStateCard(content.DefiniteStatesWaitQuestion, content.DefiniteStatesWaitAutonomy, content.DefiniteStatesWaitDetent)
+			@definiteStateCard(content.DefiniteStatesMoveQuestion, content.DefiniteStatesMoveAutonomy, content.DefiniteStatesMoveDetent)
+		</div>
+		<p class="mt-6 max-w-[840px] text-sm leading-relaxed text-dim">
+			{ content.DefiniteStatesLaneRail }
+		</p>
+		<div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-2xs">
+			<a href={ templ.SafeURL(content.DetentREADMEURL) } class="text-accent hover:underline">Read the README &#8599;</a>
+			<a href={ templ.SafeURL(content.Doc("concepts.md")) } class="text-accent hover:underline">Board states and transitions &#8594;</a>
+		</div>
+	}
+}
+
+templ definiteStateCard(question string, autonomyFirst string, detent string) {
+	@components.Card("flex flex-col p-5") {
+		<h3 class="text-base font-semibold text-text">{ question }</h3>
+		<dl class="mt-4 flex flex-1 flex-col">
+			<div class="pb-4">
+				<dt class="text-2xs font-semibold uppercase tracking-[0.06em] text-dim">Interactive chat</dt>
+				<dd class="mt-2 text-sm leading-relaxed text-sec">{ autonomyFirst }</dd>
+			</div>
+			<div class="flex-1 border-t border-line pt-4">
+				<dt class="text-2xs font-semibold uppercase tracking-[0.06em] text-dim">Detent</dt>
+				<dd class="mt-2 text-sm leading-relaxed text-sec">{ detent }</dd>
+			</div>
+		</dl>
+	}
 }
 
 templ audienceCard(title string, who string, need string) {
