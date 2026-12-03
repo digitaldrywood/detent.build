@@ -14,26 +14,24 @@ templ Pricing() {
 	@layouts.Base(pricingMeta()) {
 		@partials.PageHeader(
 			"Pricing",
-			"Start free. Pay for more work running at once.",
-			"Detent Cloud prices each organization by how many runs it holds at the same time. Every plan, Free included, is the whole product: your runners, unlimited projects, members, repositories, and runners.",
+			"Start free, and pay only for more concurrent runs.",
+			"Detent Cloud plans are priced per organization by how many agent runs can execute at the same time. Every tier—including Free—gives you unlimited projects, members, repositories, and runners.",
 		)
-		@components.FirstSection("01", "Plans", "One product. The tiers differ in concurrent work.",
-			"Concurrent work is the number of runs your organization has going at once. Each square below is one slot.") {
+		@components.FirstSection("01", "Plans", "Simple concurrency tiers.",
+			"Each square below represents one concurrent run slot your organization can hold at the same time.") {
 			<div class="overflow-hidden rounded-card border border-line">
 				for _, plan := range content.Plans {
 					@planRow(plan)
 				}
 			</div>
 			<p class="mt-4 max-w-[760px] text-sm leading-relaxed text-dim">
-				Every organization starts on Free. Owners upgrade from the organization&#39;s billing screen,
-				and checkout runs on Stripe. Downgrading keeps your data and lets in-flight work finish.
-				Prices are USD per organization per month.
+				Every new organization starts on the permanent Free plan with no credit card required. Organization owners can upgrade or manage billing anytime through Stripe. Downgrading keeps all your data and lets active runs finish. Prices are USD per organization per month.
 			</p>
 		}
-		@components.Section("02", "What you get", "Free is not a trial.", "") {
+		@components.Section("02", "What's included", "Full product on every plan.", "") {
 			<div class="grid gap-4 lg:grid-cols-3">
 				@components.Card("p-6") {
-					<h3 class="text-base font-semibold text-text">Every plan</h3>
+					<h3 class="text-base font-semibold text-text">Included in every plan</h3>
 					<ul class="mt-4 flex flex-col gap-2.5 text-sm leading-relaxed text-sec">
 						for _, item := range content.PlanIncludes {
 							<li>{ item }</li>
@@ -41,46 +39,43 @@ templ Pricing() {
 					</ul>
 				}
 				@components.Card("p-6") {
-					<h3 class="text-base font-semibold text-text">Paid plans add</h3>
+					<h3 class="text-base font-semibold text-text">Added on paid plans</h3>
 					<ul class="mt-4 flex flex-col gap-2.5 text-sm leading-relaxed text-sec">
-						<li>More concurrent work: 8, 20, or 50 runs at once, or a custom allowance on Scale</li>
-						<li>Hosted artifact storage, so run outputs outlive the runner that made them</li>
+						<li>Higher concurrency: 8, 20, or 50 runs at once, or 100+ on Scale</li>
+						<li>Hosted artifact storage so build and run outputs outlive the runner that produced them</li>
 					</ul>
 				}
 				@components.Card("p-6") {
 					<h3 class="text-base font-semibold text-text">Paid separately</h3>
 					<ul class="mt-4 flex flex-col gap-2.5 text-sm leading-relaxed text-sec">
 						<li>
-							Model usage. Runners use the Codex or Claude Code sign-in already on the machine, so
-							agent work bills against your own subscription or API key.
+							Model usage. Runners use the Codex, Claude Code, Antigravity, Pi, or Ollama setup already on your machines, billed directly through your provider.
 						</li>
-						<li>Luna chat and hosted AI, which draw on AI credits rather than your plan.</li>
-						<li>The machines your runners run on.</li>
+						<li>Optional Luna chat and hosted AI credits, purchased separately when you want them.</li>
+						<li>The laptops, servers, VMs, or Fly Sprites you enroll as runners.</li>
 					</ul>
 				}
 			</div>
 		}
-		@components.Section("03", "Counting", "How concurrent work is counted.", "") {
+		@components.Section("03", "How concurrency works", "No surprises when you hit your limit.", "") {
 			<dl class="grid gap-x-10 gap-y-6 md:grid-cols-2">
-				@pricingFact("What counts",
-					"Every running attempt in the organization, whatever its stage. An issue waiting in a lane does not hold a slot.")
-				@pricingFact("At the limit",
-					"The next claim waits. The issue stays in its lane and is picked up as soon as a slot frees; nothing is refused when you file it.")
-				@pricingFact("Open issues",
-					"Every plan allows up to 10,000 open issues per organization. Done, Cancelled, and archived issues do not count.")
-				@pricingFact("Projects, people, runners",
-					"No plan limits projects, members, repositories, or runners. Enroll as many machines as you like; the plan caps how many runs go at once.")
+				@pricingFact("What uses a slot",
+					"Any live running attempt in your organization, regardless of stage. Issues waiting in Todo, Human Review, or Blocked do not use a slot.")
+				@pricingFact("What happens at the limit",
+					"Extra ready issues stay in their lane and get picked up automatically as soon as an active run finishes. You can always file new issues.")
+				@pricingFact("Open issue limit",
+					"Every plan supports up to 10,000 open issues per organization. Done, Cancelled, and archived issues don't count toward that guard.")
+				@pricingFact("Unlimited projects, people, and runners",
+					"No per-seat pricing and no cap on repositories or enrolled machines. Add your whole team and fleet; the plan only caps simultaneous runs.")
 			</dl>
 		}
 		<section class="mx-auto max-w-[1280px] px-6 pt-24 md:px-8">
 			<div class="grid gap-6 rounded-card border border-line bg-surface p-8 md:grid-cols-[1fr_auto] md:items-center md:p-10">
 				<div class="max-w-[640px]">
 					@components.Eyebrow("04", "Self-hosted")
-					<h2 class="mt-3 text-2xl font-bold text-text">Or run the Hub yourself, free.</h2>
+					<h2 class="mt-3 text-2xl font-bold text-text">Prefer to run the Hub yourself? It&#39;s free.</h2>
 					<p class="mt-3 text-base leading-relaxed text-sec">
-						The Hub is the same binary. Self-hosting needs no Detent Cloud account, subscription, or
-						billing, and no plan limits apply unless you configure them. You run one host and keep it
-						backed up.
+						Self-hosting uses the same Detent binary backed by your own PostgreSQL database. No Detent Cloud account, subscription, or billing is required, and no plan limits apply unless you configure them.
 					</p>
 				</div>
 				<div class="flex flex-col gap-2.5 md:w-[240px]">
@@ -99,7 +94,7 @@ templ Pricing() {
 				</div>
 			</div>
 			<p class="mt-4 font-mono text-2xs leading-relaxed text-dim">
-				From Detent&#39;s capacity catalog as of { content.PricingAsOf }.
+				Matches Detent&#39;s hosted capacity catalog as of { content.PricingAsOf }.
 				<a href={ templ.SafeURL(content.Doc(content.PricingCatalogDoc)) } class="text-accent hover:underline">Hosted capacity allowances &#8594;</a>
 			</p>
 		</section>
@@ -110,7 +105,7 @@ templ Pricing() {
 func pricingMeta() meta.PageMeta {
 	return meta.New(
 		"Pricing",
-		"Detent Cloud plans: Free with 2 concurrent runs and no card, Starter $49, Team $99, Growth $249, and Scale. Every plan has unlimited projects, members, repositories, and runners. Self-hosting is free.",
+		"Detent Cloud plans: Free with 2 concurrent runs and no card, Starter $49, Team $99, Growth $249, and Scale. Unlimited projects, members, repositories, and runners. Self-hosting is free.",
 	).WithNav("pricing").WithPath("/pricing")
 }
 
@@ -134,7 +129,7 @@ templ planRow(plan content.Plan) {
 		<div class="flex flex-col gap-2">
 			<div class="font-mono text-xs text-sec">
 				if plan.ConcurrentWork == 0 {
-					custom concurrent work
+					100 or custom concurrent
 				} else {
 					<span class="tabular-nums text-text">{ strconv.Itoa(plan.ConcurrentWork) }</span> concurrent
 				}
@@ -148,8 +143,7 @@ templ planRow(plan content.Plan) {
 }
 
 // capacityStrip draws a plan's concurrent work on the scale of the largest
-// self-serve allowance, so the tiers compare at a glance. A custom allowance
-// is drawn as an outline: there is no number to fill.
+// self-serve allowance, so the tiers compare at a glance.
 templ capacityStrip(slots int) {
 	<div
 		class="grid max-w-[520px] grid-cols-[repeat(25,minmax(0,1fr))] gap-[3px] sm:grid-cols-[repeat(50,minmax(0,1fr))]"
@@ -188,7 +182,7 @@ templ planAction(plan content.Plan) {
 				href={ templ.SafeURL(content.CloudSignUpURL) }
 				class="inline-flex rounded-card border border-line px-4 py-2 text-sm text-text transition-colors hover:border-accent hover:text-accent"
 			>
-				Start free, then upgrade
+				Start free, upgrade anytime
 			</a>
 	}
 }

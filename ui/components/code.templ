@@ -15,7 +15,11 @@ templ CodeSurface(filename string, caption string) {
 				<span class="truncate font-mono text-2xs text-dim">{ caption }</span>
 			}
 		</div>
-		<pre class="overflow-x-auto px-5 py-4 font-mono text-xs leading-relaxed text-sec"><code>{ children... }</code></pre>
+		<pre class="overflow-x-auto px-5 py-4 font-mono text-xs leading-relaxed text-sec">
+			<code>
+				{ children... }
+			</code>
+		</pre>
 	</div>
 }
 
@@ -26,7 +30,11 @@ templ Terminal(label string) {
 		if label != "" {
 			<div class="border-b border-line px-4 py-2.5 font-mono text-2xs text-sec">{ label }</div>
 		}
-		<pre class="overflow-x-auto px-5 py-4 font-mono text-xs leading-relaxed text-sec"><code>{ children... }</code></pre>
+		<pre class="overflow-x-auto px-5 py-4 font-mono text-xs leading-relaxed text-sec">
+			<code>
+				{ children... }
+			</code>
+		</pre>
 	</div>
 }
 

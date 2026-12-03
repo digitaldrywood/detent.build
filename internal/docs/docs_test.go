@@ -125,7 +125,7 @@ func TestPublishedRegistryMatchesCuratedInformationArchitecture(t *testing.T) {
 		{"Get started", 8},
 		{"Operate Detent", 12},
 		{"detent.build guides", 2},
-		{"Reference and contribute", 3},
+		{"Reference and contribute", 5},
 	}
 	if len(groups) != len(wantGroups) {
 		t.Fatalf("group count = %d, want %d", len(groups), len(wantGroups))

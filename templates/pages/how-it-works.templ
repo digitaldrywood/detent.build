@@ -12,10 +12,10 @@ templ HowItWorks() {
 	@layouts.Base(howItWorksMeta()) {
 		@partials.PageHeader(
 			"How it works",
-			"The mechanism, stop by stop.",
-			"The Hub's board is the state machine, and your workflow defines its lanes. Everything below is behavior the runtime actually implements; each step links to the document that specifies it.",
+			"How work moves from Todo to Done.",
+			"The Hub's board acts as your state machine, and your checked-in workflow defines the lanes, gates, and landing rules. Each step below links to the reference doc that specifies it.",
 		)
-		@components.FirstSection("01", "The state machine", content.HowItWorksStateHeading, content.HowItWorksStateDetail) {
+		@components.FirstSection("01", "Board states", content.HowItWorksStateHeading, content.HowItWorksStateDetail) {
 			@components.LaneRail()
 			<div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 				for _, lane := range content.Lanes {
@@ -26,49 +26,44 @@ templ HowItWorks() {
 				}
 			</div>
 			<p class="mt-4 max-w-[760px] text-sm leading-relaxed text-dim">
-				Each lane in <span class="font-mono text-xs text-sec">detent.yaml</span> has a role:
+				Every lane in <span class="font-mono text-xs text-sec">detent.yaml</span> has a role:
 				<span class="font-mono text-xs text-sec">active</span> lanes dispatch an agent,
 				<span class="font-mono text-xs text-sec">holding</span> lanes wait, and
-				<span class="font-mono text-xs text-sec">terminal</span> lanes end the work. The board lives on
-				the Hub; GitHub issues can be imported into it, but the Hub&#39;s board stays the
-				source of truth. Nothing here is specific to code.
+				<span class="font-mono text-xs text-sec">terminal</span> lanes close the work. The Hub&#39;s native board is the source of truth; GitHub issues can be imported optionally.
 				<a href={ templ.SafeURL(content.Doc("concepts.md")) } class="text-accent hover:underline">Concepts: tracker and board states &#8594;</a>
 			</p>
 		}
-		@components.Section("02", "The mechanism", "Six steps, in the order they happen.", "") {
+		@components.Section("02", "Lifecycle", "Six steps from setup to landed change.", "") {
 			<ol class="flex flex-col gap-3">
 				for _, step := range content.Steps {
 					@stepRow(step)
 				}
 			</ol>
 		}
-		@components.Section("03", "Isolation", "One worktree per issue, and where that isolation stops.",
-			"Every claimed issue gets its own Git worktree from your source checkout, and its own branch. That is collision isolation, and it is worth being precise about where it stops.") {
+		@components.Section("03", "Isolation", "One Git worktree per issue, and where that boundary stops.",
+			"Every claimed issue gets its own Git worktree and its own branch on the runner. That prevents agents from colliding with each other, while staying honest about what it does not sandbox.") {
 			<div class="grid gap-4 lg:grid-cols-2">
 				@components.Card("p-6") {
-					<div class="font-mono text-xs text-ok">What the worktree and the gates do</div>
+					<div class="font-mono text-xs text-ok">What worktrees and gates enforce</div>
 					<ul class="mt-4 flex flex-col gap-2.5 text-sm leading-relaxed text-sec">
-						<li>A worktree per issue, so no two agents share a working tree or fight over the index.</li>
-						<li>A branch per issue, so no agent commits onto your main line.</li>
-						<li>Your gate command runs on the finished change.</li>
-						<li>Promotion is decided by the gates you configured, not by the agent.</li>
-						<li>Moving an issue out of an active lane revokes the running worker and stops its process group.</li>
-						<li>The runner that holds the project, not the agent, lands every change.</li>
+						<li>One worktree per issue, so parallel agents never share a working directory or Git index.</li>
+						<li>One branch per issue, so agents never commit directly onto your base branch.</li>
+						<li>Your gate command runs on the finished change before promotion.</li>
+						<li>Gates and policy decide when work advances, not the agent.</li>
+						<li>Moving an issue out of an active lane revokes the runner lease and stops its process group.</li>
+						<li>Only the runner holding the project lands accepted changes onto the base branch.</li>
 					</ul>
 				}
 				@components.Card("p-6") {
-					<div class="font-mono text-xs text-warn">What it is not</div>
+					<div class="font-mono text-xs text-warn">What a worktree is not</div>
 					<p class="mt-4 text-sm leading-relaxed text-sec">
 						A Git worktree is not an OS sandbox, and
 						<span class="font-mono text-xs text-text">WORKFLOW.md</span> is an instruction to the
-						agent rather than a capability boundary. The agent process has whatever host,
-						filesystem, and network access the runner machine and its agent CLI allow.
+						agent rather than a kernel boundary. The agent process has whatever host,
+						filesystem, and network access the runner machine and its CLI allow.
 					</p>
 					<p class="mt-3 text-sm leading-relaxed text-sec">
-						What the gates and serialized landing guarantee is about
-						<em>promotion</em>: nothing lands on your main branch without clearing them. Treat the
-						agent as a trusted process you have configured, not as a contained one, and choose what
-						each runner machine can reach deliberately.
+						Gates and serialized landing guarantee what gets <em>promoted</em> to your base branch. Choose what each runner machine can reach accordingly—a dedicated VM or Fly Sprite when you want stricter host isolation.
 					</p>
 					<a
 						href={ templ.SafeURL(content.Doc("project-delivery.md")) }
@@ -79,34 +74,30 @@ templ HowItWorks() {
 				}
 			</div>
 		}
-		@components.Section("04", "Gates", "A gate is a condition you wrote down.",
-			"The workflow decides what a change needs before it advances. These are the shipped options, and they compose.") {
+		@components.Section("04", "Gates", "Checks that run before anything lands.",
+			"Combine the gates your project actually needs in detent.yaml.") {
 			<div class="grid gap-4 md:grid-cols-2">
-				@gateCard("Gate command", "gate.run is your check command, run on the finished change. Detent's own is make check-landing; yours can render a video or validate a document.")
-				@gateCard("Human Review", "With review.human: true, a Change Request waits in Human Review until a person approves it or sends it back. This is the detent in its most literal form.")
-				@gateCard("Automated validator", "A model scores the change against the issue's acceptance criteria and can send unverified work back for another pass.")
-				@gateCard("Security audit", "An independent audit pass on the change before it can land.")
+				@gateCard("Gate command", "gate.run executes your project's check command on the finished change—tests, linters, builds, or any custom script.")
+				@gateCard("Human Review", "With review.human: true, a Change Request pauses in Human Review until someone approves it or requests changes.")
+				@gateCard("Automated validator", "An independent model checks the diff against the issue's acceptance criteria and sends unverified work back to Rework.")
+				@gateCard("Security audit", "An optional per-change security review pass before the change is eligible to land.")
 			</div>
 			<p class="mt-4 max-w-[760px] text-sm leading-relaxed text-dim">
-				With the default <span class="font-mono text-xs text-sec">review.human: false</span>, an accepted
-				change goes straight to <span class="font-mono text-xs text-sec">Merging</span>. Detent&#39;s own
-				config sends a failed gate back to <span class="font-mono text-xs text-sec">Rework</span> with its
-				output.
+				With the default <span class="font-mono text-xs text-sec">review.human: false</span>, a change that passes your automated gates moves straight to <span class="font-mono text-xs text-sec">Merging</span>. Failed checks return to <span class="font-mono text-xs text-sec">Rework</span> with the failure output.
 				<a href={ templ.SafeURL(content.Doc("native-review.md")) } class="text-accent hover:underline">Native review &#8594;</a>
 			</p>
 		}
 		@partials.MergeTrainSection("05")
-		@components.Section("06", "Admission", "Deciding what is even worth dispatching.",
-			"Admission criteria are project-owned text in your workflow: the sections an issue must contain before an agent picks it up. Admission and Todo dispatch use one evaluator, so a vague issue waits instead of producing vague work.") {
-			@components.CodeSurface("WORKFLOW.md", "the default issue contract") {
+		@components.Section("06", "Admission criteria", "Keep half-baked issues from wasting runs.",
+			"You can require specific sections in an issue before a runner is allowed to pick it up. Admission checks run before dispatch so vague tickets stay queued until they have enough detail.") {
+			@components.CodeSurface("WORKFLOW.md", "default issue contract") {
 				<span class="text-text">{ "## Issue Contract" }</span>{ "\n\n" }
 				{ "- Acceptance criteria\n" }
 				{ "- Must not break\n" }
 				{ "- How we know it worked" }
 			}
 			<p class="mt-4 max-w-[760px] text-sm leading-relaxed text-dim">
-				These three sections are the default when a project configures none. Required sections must
-				contain text; headings inside code fences do not count.
+				These three sections are the default when a project doesn&#39;t specify custom ones. Each required section must contain real text outside code fences.
 				<a href={ templ.SafeURL(content.Doc("admission.md")) } class="text-accent hover:underline">Admission criteria &#8594;</a>
 			</p>
 		}
@@ -117,7 +108,7 @@ templ HowItWorks() {
 func howItWorksMeta() meta.PageMeta {
 	return meta.New(
 		"How it works",
-		"How Detent works: a Hub holds the board, runners you enroll do the work, your workflow defines the lanes and gates, and changes land one at a time.",
+		"How Detent works: a Hub holds the board, enrolled runners execute issues in isolated worktrees, your gates verify the work, and changes land one at a time.",
 	).WithNav("how-it-works").WithPath("/how-it-works")
 }
 
