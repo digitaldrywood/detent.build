@@ -6,25 +6,21 @@ import (
 	"detent.build/ui/components"
 )
 
-// Inversion is the section that makes someone understand what they are looking
-// at: the same task under an autonomy-first assistant and under Detent. It
-// appears at a different position on each page that uses it, so the section
-// number is a parameter rather than a constant.
-// first is true when this is the section directly under a page masthead, which
-// wants the tighter top padding.
+// Inversion compares babysitting an interactive chat session with running
+// issues through a checked-in workflow in Detent.
 templ Inversion(num string, first bool) {
 	@inversionSection(num, first) {
 		<div class="grid gap-4 lg:grid-cols-2">
 			@components.Card("p-6") {
 				<div class="font-mono text-xs text-dim">
-					autonomy-first assistant: &#8220;add OAuth token rotation&#8221;
+					Chat-first workflow: &#8220;add OAuth token rotation&#8221;
 				</div>
 				<ol class="mt-5 flex flex-col gap-2.5 text-sm leading-relaxed text-sec">
-					<li>It starts as a prompt. The agent picks a plan.</li>
-					<li>You read the plan and inspect partial edits.</li>
-					<li>It misses the migration. You redirect.</li>
-					<li>It skips the tests. You redirect again.</li>
-					<li class="pt-1 text-err">You are the supervision loop.</li>
+					<li>You open a chat session and prompt the agent.</li>
+					<li>You read its plan and watch partial edits stream by.</li>
+					<li>It misses the database migration, so you step in and redirect it.</li>
+					<li>It skips the integration tests, so you redirect it again.</li>
+					<li class="pt-1 text-err">You end up babysitting the session from start to finish.</li>
 				</ol>
 			}
 			<div class="rounded-card border border-accent/40 bg-surface p-6">
@@ -32,30 +28,29 @@ templ Inversion(num string, first bool) {
 					Detent: &#8220;add OAuth token rotation&#8221;
 				</div>
 				<ol class="mt-5 flex flex-col gap-2.5 text-sm leading-relaxed text-sec">
-					<li>It starts as an issue naming the storage change, CLI behavior, migration, rollback, and tests.</li>
-					<li>A runner executes that contract in an isolated worktree.</li>
-					<li>It produces a reviewable Change Request.</li>
-					<li>It does not land until your gates clear.</li>
-					<li class="pt-1 text-ok">Your process runs. You read one change.</li>
+					<li>You write an issue with the storage change, CLI behavior, migration, and tests it must pass.</li>
+					<li>A runner picks it up in an isolated Git worktree and follows your checked-in <span class="font-mono text-xs text-text">WORKFLOW.md</span>.</li>
+					<li>It runs your check command and publishes a Change Request with the diff.</li>
+					<li>Nothing lands until your configured gates pass—and if something fails, it loops back to <span class="font-mono text-xs text-text">Rework</span> with the output.</li>
+					<li class="pt-1 text-ok">You review finished changes instead of micromanaging prompts.</li>
 				</ol>
 			</div>
 		</div>
 		<p class="mt-6 max-w-[760px] text-sm leading-relaxed text-dim">
-			Detent scales the judgment of people who already hold a high bar. It applies your rules the
-			way you would, every time and in parallel, and every step stays visible on the board.
+			Detent is built for people who already have clear standards for how work should be checked and shipped. It applies those rules consistently across parallel runs while keeping every item visible on the board.
 		</p>
 	}
 }
 
 templ inversionSection(num string, first bool) {
-	{{ heading := "Where the intelligence lives." }}
-	{{ lede := "Autonomy-first tools put the intelligence in the agent and ask you to supervise it. Detent puts the intelligence in your spec and supplies the discipline. Same task, two interaction models." }}
+	{{ heading := "Stop babysitting agent chats." }}
+	{{ lede := "Prompting one agent in a chat window works fine until you're juggling five tasks at once. Detent moves your standards out of ad-hoc chat replies and into checked-in workflow files that run the same way every time." }}
 	if first {
-		@components.FirstSection(num, "The inversion", heading, lede) {
+		@components.FirstSection(num, "The difference", heading, lede) {
 			{ children... }
 		}
 	} else {
-		@components.Section(num, "The inversion", heading, lede) {
+		@components.Section(num, "The difference", heading, lede) {
 			{ children... }
 		}
 	}
@@ -63,9 +58,9 @@ templ inversionSection(num string, first bool) {
 
 // HowItWorksSummary is the home page's condensed mechanism: the lane rail plus
 // the six numbered steps.
-templ HowItWorksSummary() {
-	@components.Section("04", "How it works", "Your lanes. Your gates between them.",
-		"The Hub's board is the state machine. Runners on your machines move work through it, and your gates decide when it advances.") {
+templ HowItWorksSummary(num string) {
+	@components.Section(num, "How it works", "From Todo to landed, step by step.",
+		"The Hub holds your board and policy. Runners on your machines pick up ready issues, run your checks, and land accepted changes.") {
 		@components.LaneRail()
 		<div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 			for _, step := range content.Steps {
@@ -74,7 +69,7 @@ templ HowItWorksSummary() {
 		</div>
 		<div class="mt-4">
 			<a href="/how-it-works" class="font-mono text-xs text-accent hover:underline">
-				The mechanism in full, with the gate model and worktree isolation &#8594;
+				See the full breakdown: gates, isolation, and admission criteria &#8594;
 			</a>
 		</div>
 	}
@@ -93,11 +88,11 @@ func stepNum(n int) string {
 	return string(rune('0' + n))
 }
 
-// MergeTrainSection is its own section because serialized, gated landing is
-// the row in the comparison matrix nobody else has.
+// MergeTrainSection explains serialized landing so parallel agents don't clash
+// on the base branch.
 templ MergeTrainSection(num string) {
 	@components.Section(num, "Landing", "One change lands at a time.",
-		"In Merging, the runner that holds the project lands the accepted change on the base branch with plain git, one change at a time. Parallel agents never race each other onto your main line.") {
+		"When multiple agents finish around the same time, they don't race each other onto your base branch. In Merging, the runner holding the project lands each accepted change sequentially with plain git.") {
 		<div class="overflow-x-auto rounded-card border border-line bg-page p-6">
 			<div class="flex min-w-max items-center gap-3 font-mono text-xs">
 				for i, stage := range content.MergeTrain {
@@ -115,51 +110,17 @@ templ MergeTrainSection(num string) {
 			</div>
 		</div>
 		<p class="mt-4 max-w-[760px] text-sm leading-relaxed text-dim">
-			A change that cannot land goes to <span class="font-mono text-xs text-sec">Blocked</span> with its
-			reason instead of landing broken. Native projects make no GitHub API calls by default; git clone
-			and push work against any host.
+			Whenever a change can&#39;t land cleanly, Detent sends it back to <span class="font-mono text-xs text-sec">Rework</span> with the failure reason instead of merging a broken branch. Native projects make no GitHub API calls by default, and standard git clone and push work with any host.
 			<a href={ templ.SafeURL(content.Doc("concepts.md")) } class="text-accent hover:underline">Board states &#8594;</a>
 		</p>
 	}
 }
 
-// OperatorSurface shows the real dashboard, large. It is the highest-value
-// image the project has, and it is a screenshot of the running product.
-templ OperatorSurface() {
-	@components.Section("06", "The operator surface", "The board stays honest.",
-		"Live counts, running agents, budget and capacity, reports, and activity. \"In progress\" means an agent is actually working right now.") {
-		<figure class="overflow-hidden rounded-card border border-line bg-page">
-			<img
-				src="/static/images/dashboard-dark.png"
-				alt="Detent Cloud demo board in dark mode with Todo, In Progress, Blocked, and Merging lanes; the sidebar and empty lanes are collapsed."
-				width="2880"
-				height="1800"
-				class="block w-full"
-				loading="lazy"
-				decoding="async"
-			/>
-		</figure>
-		<div class="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
-			@components.Card("p-5") {
-				<p class="text-sm leading-relaxed text-sec">
-					The same board is available over MCP, so your own agent can file issues, read run history,
-					and review changes. The CLI reads it too, from any runner.
-				</p>
-			}
-			@components.Card("p-5") {
-				<a href="/dashboard" class="inline-flex min-h-6 items-center font-mono text-xs text-accent hover:underline">
-					Tour the operator surface &#8594;
-				</a>
-			}
-		</div>
-	}
-}
-
-// ContractsSection shows the two checked-in files, because developers believe
-// config they can read.
-templ ContractsSection() {
-	@components.Section("07", "Contracts, shown", "Config you can read beats adjectives.",
-		"Two files, committed to your repository: the machine contract and the agent contract. Both are excerpted here from Detent's own repository, which Detent builds on Detent Cloud.") {
+// ContractsSection shows real excerpts from digitaldrywood/detent's own
+// checked-in detent.yaml and WORKFLOW.md.
+templ ContractsSection(num string) {
+	@components.Section(num, "Workflow files", "Two files checked into your repository.",
+		"Your process lives right next to your code: detent.yaml configures lanes, gates, and limits, and WORKFLOW.md tells the agent how to work in the repo. Here are excerpts from Detent's own repository.") {
 		<div class="grid gap-4 lg:grid-cols-2">
 			@components.CodeSurface("detent.yaml", "digitaldrywood/detent") {
 				<span class="text-info">tracker</span>{ ":\n" }
@@ -178,41 +139,35 @@ templ ContractsSection() {
 				{ "    " }<span class="text-info">validator</span>{ ":\n" }
 				{ "        " }<span class="text-info">enabled</span>{ ": true\n" }
 				{ "    " }<span class="text-info">security_audit</span>{ ":\n" }
-				{ "        " }<span class="text-info">enabled</span>{ ": true" }
+				{ "        " }<span class="text-info">enabled</span>{ ": false" }
 			}
-			@components.CodeSurface("WORKFLOW.md", "the agent contract, checked in and portable") {
+			@components.CodeSurface("WORKFLOW.md", "agent instructions, checked in with your code") {
 				{ "You are working on " }<span class="text-text">**Detent**</span>{ ", the Go agent\norchestrator, on native Detent Cloud work item\n" }<span class="text-text">{ "{{ issue.identifier }}" }</span>{ ". The issue and its\ndecisions live on Detent Cloud.\n\n" }
-				{ "Follow " }<span class="text-text">CLAUDE.md</span>{ " and " }<span class="text-text">AGENTS.md</span>{ "; they are the project\nauthority for layout, formatting, validation, and\nreview conventions." }
+				{ "Read " }<span class="text-text">AGENTS.md</span>{ " and the governing sections of\n" }<span class="text-text">docs/invariants.md</span>{ " before changing anything;\n" }<span class="text-text">AGENTS.md</span>{ " holds the agent rules and their\nauthority order. This file is the project process." }
 			}
 		</div>
 		<p class="mt-4 max-w-[760px] text-sm leading-relaxed text-dim">
-			The lanes above are an excerpt; Detent&#39;s own board configures nine. Trusted workflow
-			definitions from the repository&#39;s default branch apply automatically. You can keep reading
-			by hand too; nobody will revoke your keyboard.
-			<a href={ templ.SafeURL(content.DetentConfigURL) } class="text-accent hover:underline">The whole file &#8599;</a>
+			The lanes above are an excerpt—Detent&#39;s own board configures nine states in total. Trusted workflow definitions from your default branch apply automatically.
+			<a href={ templ.SafeURL(content.DetentConfigURL) } class="text-accent hover:underline">Read the full detent.yaml &#8599;</a>
 		</p>
 	}
 }
 
-// ShipsItself is the credibility anchor, and it is literally true. The section
-// number is a parameter because this block appears at a different position on
-// the home page than it does on the open-source page.
+// ShipsItself is the credibility anchor: Detent builds itself on Detent Cloud.
 templ ShipsItself(num string) {
 	<section class="mx-auto max-w-[1280px] px-6 pt-24 md:px-8">
 		<div class="rounded-card border border-line bg-gradient-to-b from-surface to-page p-8 md:p-10">
 			<div class={ "grid gap-8", templ.KV("lg:grid-cols-[minmax(0,1fr)_minmax(320px,440px)] lg:items-center", hasFeaturedVideo()) }>
 				<div class="max-w-[640px]">
-					@components.Eyebrow(num, "Proof")
-					<h2 class="mt-3 text-2xl font-bold text-text">It ships itself.</h2>
+					@components.Eyebrow(num, "In production")
+					<h2 class="mt-3 text-2xl font-bold text-text">Detent builds itself on Detent Cloud.</h2>
 					<p class="mt-3 text-base leading-relaxed text-sec">
-						Detent is built on Detent Cloud. Its issues live on the Hub, runners pick them up, and
-						the agents they dispatch write the changes that land in
+						We run Detent every day to build Detent. Issues live on the Hub, enrolled runners pick them up, and the changes that pass our gates land directly in
 						<span class="font-mono text-sm text-text">digitaldrywood/detent</span>.
 					</p>
 					<p class="mt-3 text-sm leading-relaxed text-dim">
-						Its <span class="font-mono text-xs">detent.yaml</span> and
-						<span class="font-mono text-xs">WORKFLOW.md</span> are in the repository, readable as a
-						starting point for your first project.
+						Both <span class="font-mono text-xs">detent.yaml</span> and
+						<span class="font-mono text-xs">WORKFLOW.md</span> are public in the repository if you want to see a real production setup.
 					</p>
 					<a
 						href={ templ.SafeURL(content.DetentConfigURL) }
@@ -234,21 +189,18 @@ func hasFeaturedVideo() bool {
 	return ok
 }
 
-// RunnersSection is the fleet story: the Hub routes work, and the machines
-// that touch code are yours.
-templ RunnersSection() {
-	@components.Section("09", "Runners", "Your machines do the work.",
-		"A runner keeps your repository checkout, your agent sign-ins, and your toolchain. Nothing that touches your code runs on the Hub.") {
+// RunnersSection explains where agents execute: on machines you control.
+templ RunnersSection(num string) {
+	@components.Section(num, "Runners", "Runs on your machines, with your agent logins.",
+		"Runners keep your repo checkout, build toolchain, and Claude Code, Codex, Antigravity, OpenCode, Pi, or Ollama sign-ins. Your code doesn't execute on the Hub.") {
 		<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-			@runnerCard("A laptop", "Enroll the machine you already work on and let it pick up issues while you review.")
-			@runnerCard("A build server", "Put the runner where your toolchain, caches, and secrets already live.")
-			@runnerCard("A VM", "Run as many as your plan's concurrent work allows, each routed to its own projects.")
-			@runnerCard("A Fly Sprite", "Cloud runners on Fly Sprites, with Luna walking you through setup.")
+			@runnerCard("Your laptop", "Enroll the machine you already develop on and let it work through issues while you review.")
+			@runnerCard("A build server", "Run agents where your compilers, caches, and private network access already live.")
+			@runnerCard("A VM", "Scale out as many machines as your concurrency allows and route each runner to specific projects.")
+			@runnerCard("A Fly Sprite", "Spin up cloud runners on Fly Sprites that wake up when work arrives in Todo.")
 		</div>
 		<p class="mt-4 max-w-[760px] text-sm leading-relaxed text-dim">
-			Enroll one from Settings &#8250; Providers &amp; runners. It runs
-			<span class="font-mono text-xs text-sec">detent hub runner register</span> once and installs a
-			background service. Cloud assigns each runner its allowed projects and model selection.
+			Run <span class="font-mono text-xs text-sec">detent connect</span> from your repository to detect local coding CLIs, sign in through your browser, install the background runner service, and link your project. Headless hosts can also enroll with <span class="font-mono text-xs text-sec">detent hub runner register</span>.
 			<a href={ templ.SafeURL(content.Doc("sprite-runners.md")) } class="text-accent hover:underline">Runners on Fly Sprites &#8594;</a>
 		</p>
 	}

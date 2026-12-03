@@ -4,7 +4,7 @@ This document is generated from [`web/conversation/src/design-system/catalog.jso
 
 Each contract states what a component is for, how to import it, the variants its source defines, the interaction states it owns, its keyboard behaviour and what to use instead. The source file is the owner of the component's appearance and behaviour; features compose it and do not restyle it. A proposed entry names a component Detent does not have yet; listing one does not authorize building it.
 
-Catalog totals: 146 entries; by kind: 57 primitive, 82 composition, 7 surface; by status: 146 available, 0 proposed, 0 exception.
+Catalog totals: 147 entries; by kind: 57 primitive, 82 composition, 8 surface; by status: 147 available, 0 proposed, 0 exception.
 
 ## Actions
 
@@ -82,7 +82,7 @@ Single-line text entry with an associated Label; `size="compact"` in toolbars an
 - Kind: Primitive; status: available; id: `input`.
 - Import: `import { Input, InputProps } from "~/components/ui/input";`
 - Source: [src/components/ui/input.tsx](../../web/conversation/src/components/ui/input.tsx).
-- Variants: `size`: `sm`, `compact`, `default`, `lg`; `font`: `default`, `mono`.
+- Variants: `size`: `sm`, `compact`, `default`, `lg`, `touch`; `font`: `default`, `mono`.
 - States: hover, focus-visible, disabled, invalid, read-only.
 - Keyboard: Native text input editing and selection.
 - Avoid: Multi-line text (use Textarea), choices from a known list (use Select or Combobox) and search inside a popup (the Command and Combobox inputs own that).
@@ -226,7 +226,7 @@ One saved value from a short, known list. Use SelectButton to give a Menu or Com
 - Kind: Primitive; status: available; id: `select`.
 - Import: `import { Select, SelectTrigger, SelectButton, selectTriggerVariants, SelectValue, SelectPopup, SelectContent, SelectItem, SelectSeparator, SelectGroup, SelectGroupLabel } from "~/components/ui/select";`
 - Source: [src/components/ui/select.tsx](../../web/conversation/src/components/ui/select.tsx).
-- Variants: `variant`: `default`, `ghost`; `size`: `compact`, `default`, `lg`, `sm`, `xs`.
+- Variants: `variant`: `default`, `ghost`; `size`: `compact`, `default`, `lg`, `sm`, `xs`, `touch`.
 - States: hover, focus-visible, open, highlighted, selected, disabled, invalid.
 - Keyboard: Base UI select: Enter, Space or arrow keys open; arrow keys move; typeahead jumps; Enter selects; Escape closes and returns focus.
 - Avoid: Searchable or long lists (use Combobox) and lists of actions (use Menu).
@@ -368,12 +368,12 @@ A rich preview of a linked entity, such as a pull request link preview.
 
 ### Usage meter
 
-Plan allowance consumption with human units, remaining capacity and visible warning text at 80% and limit-reached text at 100%. Supports byte sizes, counts, record counts, duration limits, unlimited and excluded allowances. Minimum readings show a warning within 20% above a floor and error at the floor; valueText and statusText adapt the visible reading to its domain.
+Plan allowance consumption with human units, remaining capacity and visible warning text at 80% and limit-reached text at 100%. Supports byte sizes, counts, record counts, duration limits, unlimited and excluded allowances. Minimum readings show a warning within 20% above a floor and error at the floor; valueText and statusText adapt the visible reading to its domain. Included credit meters use limitTone=warning for an amber exhausted bar with neutral value and reset text.
 
 - Kind: Primitive; status: available; id: `usage-meter`.
 - Import: `import { UsageMeter, formatUsageValue, usageMeterState, UsageUnit } from "~/components/ui/usage-meter";`
 - Source: [src/components/ui/usage-meter.tsx](../../web/conversation/src/components/ui/usage-meter.tsx).
-- Variants: `layout`: `stacked`, `row`.
+- Variants: `layout`: `stacked`, `row`; `limitTone`: `error`, `warning`.
 - States: normal, warning, limit reached, not included, limit only, unlimited.
 - Keyboard: Static meter with an accessible label, formatted value and description; not focusable.
 - Avoid: Indeterminate loading (use Spinner) and actions (use Button).
@@ -412,7 +412,7 @@ A short static status or count with semantic colour, paired with text so colour 
 - Kind: Primitive; status: available; id: `badge`.
 - Import: `import { Badge, badgeVariants } from "~/components/ui/badge";`
 - Source: [src/components/ui/badge.tsx](../../web/conversation/src/components/ui/badge.tsx).
-- Variants: `variant`: `default`, `secondary`, `outline`, `info`, `success`, `warning`, `error`, `destructive`, `label`; `size`: `control`, `default`, `lg`, `sm`.
+- Variants: `variant`: `default`, `secondary`, `outline`, `info`, `success`, `warning-outline`, `warning`, `error`, `destructive`, `label`; `size`: `control`, `default`, `lg`, `sm`.
 - States: none of its own.
 - Keyboard: Static by default; with `render` it can become a link or button and takes that element's keyboard behaviour.
 - Avoid: Actions (use Button) and context reference chips in the composer (use the file tag chip).
@@ -472,13 +472,13 @@ Explaining why a region has no content and offering the relevant next action. `s
 
 ### Runner status dot
 
-Runner health beside a runner name in Fleet and Activity; healthy active runners pulse green, inactive runners remain neutral.
+Runner health beside a runner name in Runners and Activity; healthy active runners pulse green, draining runners use an outlined dot, and offline runners remain neutral.
 
 - Kind: Composition; status: available; id: `runner-status-dot`.
 - Import: `import { RunnerStatusDot } from "~/components/RunnerStatusDot";`
 - Source: [src/components/RunnerStatusDot.tsx](../../web/conversation/src/components/RunnerStatusDot.tsx).
 - Variants: none.
-- States: healthy, paused, failed, needs attention, asleep, offline.
+- States: healthy, draining, paused, failed, needs attention, asleep, offline.
 - Keyboard: Static status image; the surrounding control owns keyboard behavior.
 - Avoid: Work stage or job outcome; use StageProgress for stage timing.
 
@@ -995,6 +995,19 @@ Read-only organization activity: runners, running attempts, recent finishes and 
 - Keyboard: Tab reaches compact filters, runner chips, issue links, time toggles and stage tooltips; Select and Toggle own their keyboard behavior.
 - Avoid: Historical reports, diagnostic evidence or runner controls; use their existing surfaces.
 - Related: [Runner status dot](#runner-status-dot), [Stage progress](#stage-progress), [Workspace page header](#workspace-page-header), [Workspace page container](#workspace-page-container).
+
+### Team threads
+
+Informational organization, project and issue discussions shared by people and their local agents, with typed posts and member read cursors.
+
+- Kind: Surface; status: available; id: `team-threads`.
+- Import: `import { ThreadsRoute, ThreadFiltersBar, ThreadAgentBadge, ThreadReplyComposer } from "~/app/threads/ThreadsPage";`
+- Source: [src/app/threads/ThreadsPage.tsx](../../web/conversation/src/app/threads/ThreadsPage.tsx).
+- Variants: none.
+- States: loading, empty, error, filtered, open, resolved, new, posting.
+- Keyboard: Tab reaches filters, thread rows, scope and kind pickers, reply and status actions. Select owns its keyboard behavior.
+- Avoid: Worker instructions, issue comments or private coordinator Q&A; use their existing surfaces.
+- Related: [Workspace page header](#workspace-page-header), [Input](#input), [Textarea](#textarea), [Select](#select), [Badge](#badge), [Toggle](#toggle), [Button](#button).
 
 ## Conversation
 

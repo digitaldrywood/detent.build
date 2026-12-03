@@ -12,11 +12,11 @@ templ Videos(entries []videocontent.Entry) {
 	@layouts.Base(videosMeta()) {
 		@partials.PageHeader(
 			"Videos",
-			"Detent, moving through real work.",
-			"Reviewed recordings that demonstrate the product against real repositories and checked-in workflow contracts. Playback stays on YouTube; thumbnails and transcripts stay local to this site.",
+			"Watch Detent run on real repositories.",
+			"Walkthroughs showing Detent moving real issues through checked-in workflows and landing changes. Videos open on YouTube; thumbnails and transcripts are hosted locally.",
 		)
 		<section class="mx-auto max-w-[1280px] px-6 pt-16 md:px-8">
-			@components.Eyebrow("01", "Recordings")
+			@components.Eyebrow("01", "Walkthroughs")
 			<div class="mt-5 grid gap-4 lg:grid-cols-2">
 				for _, entry := range entries {
 					@partials.VideoCard(entry, false)
@@ -30,6 +30,6 @@ templ Videos(entries []videocontent.Entry) {
 func videosMeta() meta.PageMeta {
 	return meta.New(
 		"Videos",
-		"Reviewed Detent recordings with local thumbnails and sourced product claims.",
+		"Walkthroughs showing Detent moving real issues through checked-in workflows.",
 	).WithNav("videos").WithPath("/videos")
 }

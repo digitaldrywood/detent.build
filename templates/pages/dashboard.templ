@@ -12,75 +12,81 @@ templ Dashboard() {
 	@layouts.Base(dashboardMeta()) {
 		@partials.PageHeader(
 			"Dashboard",
-			"The board stays honest.",
-			"The Hub's web app, its MCP endpoint, and the CLI read the same state. \"In progress\" means an agent is working right now, not that someone forgot to move a card.",
+			"One workspace for your board, agents, and reviews.",
+			"The Detent Cloud web app, its MCP server, and the CLI all read the same live state. You can see which agent is working on each issue, chat with Luna, review Change Requests, and inspect runner health in one place.",
 		)
 		<section class="mx-auto max-w-[1280px] px-6 pt-14 md:px-8">
 			<figure>
 				<img
 					src="/static/images/dashboard-dark.png"
-					alt="Detent Cloud demo board in dark mode with Todo, In Progress, Blocked, and Merging lanes; the sidebar and empty lanes are collapsed."
+					alt="Detent Cloud Work board in dark mode showing Backlog, Todo, In Progress with three live Codex runs, In Review, and Blocked lanes alongside the Work, Chat, Activity, Diagnostics, Reports, and Library navigation."
 					width="2880"
 					height="1800"
 					class="block w-full rounded-card border border-line"
 				/>
 				<figcaption class="mt-3 font-mono text-2xs text-dim">
-					Detent Cloud board in a demo organization with synthetic issues. The sidebar and empty lanes are collapsed.
+					Detent Cloud Work board rendered with mock data: live runs in In Progress with model and runner badges, review queue, and blocked items.
 				</figcaption>
 			</figure>
 		</section>
-		@components.Section("01", "What it shows", "Live state, and the reason behind it.", "") {
+		@components.Section("01", "What's in the app", "Everything happening across your projects, live.", "") {
 			<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-				@surfaceCard("Live counts", "Running, queued, waiting, blocked, and completed over the last 48 hours, across every project in the organization.")
-				@surfaceCard("Running agents", "Which issue each agent has, how long it has been working, and what it is doing right now: dispatch, gate command, or Change Request.")
-				@surfaceCard("Why something is stopped", "The lane, plus the actual reason: dependency not ready, project paused, plan capacity reached, landing refused with its reason.")
-				@surfaceCard("Token, budget, and rate limit", "Live spend against your cap and the current rate-limit posture, so a run that is about to hit a wall is visible before it does.")
-				@surfaceCard("Reports and activity", "Reports, an activity feed, and saved Work views that show where work is accumulating and how long it sits in each lane.")
-				@surfaceCard("Density and staleness", "Compact, cozy, and comfy card densities, in the same Templ and HTMX shell on desktop and narrow screens.")
+				@surfaceCard("Work board & saved views", "Switch between Board and List views, filter across projects, and see live counts of running, queued, open, and shipped work.")
+				@surfaceCard("Live agent cards", "Active cards show which runner claimed the issue, which model and backend it is using, how long it has been running, and its current status.")
+				@surfaceCard("Chat & threads (Luna)", "Start a conversation scoped to a project or an issue, attach files or voice input, choose model and effort, and turn discussions into tracked work.")
+				@surfaceCard("Diagnostics & runner capacity", "See how many runner slots are occupied, free, or paused across your fleet, plus health findings and throughput history.")
+				@surfaceCard("Reports & activity", "Track flow, quality, cost, and failure trends over 24 hours, 7 days, 30 days, or 90 days alongside a live activity feed.")
+				@surfaceCard("Native Change Requests", "Review diffs, comments, and gate outcomes directly on the Hub without needing GitHub pull requests.")
 			</div>
 			<p class="mt-4 max-w-[760px] text-sm leading-relaxed text-dim">
-				The dashboard is also an API. Everything the browser renders is available as JSON.
-				<a href={ templ.SafeURL(content.Doc("dashboard-api.md")) } class="text-accent hover:underline">Dashboard and APIs &#8594;</a>
+				Everything the web app shows is backed by the Hub API and available as JSON.
+				<a href={ templ.SafeURL(content.Doc("dashboard-api.md")) } class="text-accent hover:underline">Telemetry and APIs &#8594;</a>
 			</p>
 		}
-		@components.Section("02", "The lanes", content.DashboardLaneHeading,
-			"The Hub's native board holds the lanes. GitHub issues can be imported into it; they are not the source of truth.") {
+		@components.Section("02", "Chat & Luna", "Work with an issue in conversation, too.",
+			"Open Chat in the sidebar to ask questions about a project, attach a specific issue, or kick off follow-up work with model, effort, and voice controls.") {
+			<figure>
+				<img
+					src="/static/images/chat-dark.png"
+					alt="Detent Cloud Chat screen in dark mode scoped to a project with an issue attached and model, effort, sandbox, and voice controls."
+					width="2880"
+					height="1800"
+					class="block w-full rounded-card border border-line"
+					loading="lazy"
+					decoding="async"
+				/>
+				<figcaption class="mt-3 font-mono text-2xs text-dim">
+					Detent Cloud Chat view (mock data) with an issue attached and provider, effort, and voice controls.
+				</figcaption>
+			</figure>
+		}
+		@components.Section("03", "Example lanes", content.DashboardLaneHeading,
+			"The Hub's native board is the source of truth. GitHub issues can be imported as an optional integration, while your checked-in detent.yaml defines the lanes.") {
 			@components.Board(content.Board)
 			<p class="mt-3 max-w-[840px] font-mono text-2xs leading-relaxed text-dim">
 				{ content.BoardCaption }
-				<a href="/#lanes" class="text-accent hover:underline">Lanes for other kinds of work &#8594;</a>
+				<a href="/#lanes" class="text-accent hover:underline">See lanes for other workflows &#8594;</a>
 			</p>
 		}
-		@components.Section("03", "Beyond the browser", "Your own agent can read the board.",
-			"The Hub exposes its board, issues, changes, runners, and settings over MCP, and the CLI reads the same state.") {
+		@components.Section("04", "MCP and CLI", "Read and drive the same board from your terminal or agent.",
+			"The Hub exposes its board, issues, Change Requests, runners, and settings over MCP, and the CLI reads the same state.") {
 			<div class="grid gap-4 lg:grid-cols-[1fr_320px]">
 				@components.Terminal("from a runner or your laptop") {
 					<span class="text-dim">{ "$ " }</span>{ "detent state\n" }
 					<span class="text-dim">{ "  fleet and project state\n\n" }</span>
 					<span class="text-dim">{ "$ " }</span>{ "detent issue\n" }
-					<span class="text-dim">{ "  issue explanation reads\n\n" }</span>
+					<span class="text-dim">{ "  inspect an issue and why it is waiting\n\n" }</span>
 					<span class="text-dim">{ "$ " }</span>{ "detent report\n" }
-					<span class="text-dim">{ "  operations report export" }</span>
+					<span class="text-dim">{ "  export an operations report" }</span>
 				}
 				@components.Card("p-5") {
 					<p class="text-sm leading-relaxed text-sec">
-						Create a key in Settings &#8250; API &amp; MCP and point your client at your
-						organization&#39;s MCP endpoint. Your agent can file issues, read run history, and
-						review changes.
+						Create an API key in Settings &#8250; API &amp; MCP and point your MCP client at your organization&#39;s endpoint. Your local agent can file issues, inspect run history, and review Change Requests.
 					</p>
 					<a href={ templ.SafeURL(content.Doc("api-mcp-setup.md")) } class="mt-3 inline-flex min-h-6 items-center font-mono text-xs text-accent hover:underline">
 						API &amp; MCP setup &#8594;
 					</a>
 				}
-			</div>
-		}
-		@components.Section("04", "Design rules", "The same system this site is built in.",
-			"The dashboard's palette, type scale, and geometry are the ones you are reading right now. The marketing site imports the product's tokens instead of approximating them.") {
-			<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-				@ruleCard("Four semantics, one accent", "ok, warn, error, and info, plus teal for interactivity only. Never a fifth semantic, and never accent for status.")
-				@ruleCard("Hairlines, not shadows", "1px borders carry every boundary. Card radius 6px, chip radius 4px, on a strict 4px spacing grid.")
-				@ruleCard("Mono means machine", "State names, config, CLI output, and lane labels are set in Geist Mono because they are literal strings, not decoration.")
-				@ruleCard("One thing animates", "A 6px pulsing dot per active agent, and the held card's ring. Reduced-motion turns both off.")
 			</div>
 		}
 		@partials.NextSteps("dashboard")
@@ -90,7 +96,7 @@ templ Dashboard() {
 func dashboardMeta() meta.PageMeta {
 	return meta.New(
 		"Dashboard",
-		"A tour of the Detent operator surface: live lanes, running agents, waiting reasons, token and budget and rate-limit state, board flow charts, and MCP access.",
+		"Tour the Detent Cloud web app: live Work board, Chat with Luna, Activity, Diagnostics, Reports, native Change Requests, and MCP access.",
 	).WithNav("dashboard").WithPath("/dashboard")
 }
 
@@ -98,12 +104,5 @@ templ surfaceCard(title string, body string) {
 	@components.Card("p-5") {
 		<h3 class="text-sm font-semibold text-text">{ title }</h3>
 		<p class="mt-2 text-sm leading-relaxed text-sec">{ body }</p>
-	}
-}
-
-templ ruleCard(title string, body string) {
-	@components.Panel("p-5") {
-		<h3 class="font-mono text-xs text-text">{ title }</h3>
-		<p class="mt-2 text-xs leading-relaxed text-sec">{ body }</p>
 	}
 }
