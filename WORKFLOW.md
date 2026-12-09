@@ -83,6 +83,19 @@ also fetches the `Script()` template that manual copies miss. Components
 needing JavaScript must have their `Script()` called in
 `templates/layouts/base.templ`, and `assets/js` must stay served.
 
+## Workspace & Environment Setup (Agent-Owned)
+
+Workspace and environment setup is owned by this workflow and run by the agent
+using the repository's setup scripts and Makefile targets, not `detent.yaml`
+`after_create`/`before_run` hooks.
+
+- Run any required project setup scripts or tool generation commands directly in
+  your workspace as part of the task.
+- If an environment or setup script fails, diagnose and unblock yourself to
+  finish the assigned issue, and file a deduplicated bug issue (search open
+  issues first and comment on an existing match instead of duplicating) so the
+  root cause is fixed permanently for future runs.
+
 ## Validation
 
 While working, run focused tests for the packages you change, for example
