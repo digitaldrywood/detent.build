@@ -36,7 +36,7 @@ gate:
     kind: command
     require_automated_review: false
     required_status_checks: []
-    run: make check && CGO_ENABLED=0 go build -o /dev/null ./cmd/server
+    run: make generate && go build ./... && go vet ./... && go test -short ./... && golangci-lint run
     transient_ci_retry_limit: 2
     security_audit:
         enabled: true
