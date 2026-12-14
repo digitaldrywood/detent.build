@@ -23,6 +23,20 @@ agent:
         max_skills_in_prompt: 50
     stop_run:
         target_state: Human Review
+agents:
+    backends:
+        - id: codex
+          kind: codex
+          protocol: app-server
+          command: codex app-server
+        - id: antigravity
+          kind: antigravity
+          protocol: stream-json
+          command: agy
+          provider: google
+          options:
+              home: /var/tmp/detent-agy-home
+              effort: medium
 budget:
     billing_mode: subscription
     enabled: true
@@ -39,7 +53,10 @@ gate:
     run: make generate && go build ./... && go vet ./... && go test -short ./... && golangci-lint run
     transient_ci_retry_limit: 2
     security_audit:
+        block_on:
+            - p1
         enabled: true
+        turn_timeout_ms: 180000
     validator:
         enabled: true
 plan:

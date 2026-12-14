@@ -107,6 +107,13 @@ finished commit and returns any failure to Rework with its output. `make check`
 runs generate, css, vet, race tests, and golangci-lint. Fix failures instead of committing around them. Do not post
 commit statuses.
 
+## Security review & skills
+
+- Per-change security reviews run on **Antigravity (`agy`)**, not Codex.
+- For per-change / branch-diff security reviews, invoke the **`gemini-security-analyze`** skill using its **diff/branch workflow (`analyze.toml`)** scoped strictly to the change's diff (never full-repo `analyze-full.toml` or `deep-security-scan` on ordinary issues).
+- When fixing a confirmed security finding or vulnerability, invoke **`security-patcher`** first.
+- Reserve full-repository scans (`analyze-full.toml`, `security-scan`, `deep-security-scan`, `threat-model`) for release preparation or explicit security audits.
+
 ## Browser Verification In Workers
 
 This project is a website, so nearly every change is UI-visible and needs a
